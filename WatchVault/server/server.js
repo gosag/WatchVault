@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import morgan from 'morgan';
 import cors from 'cors';
 import connectDB from './config/db.js';
+dotenv.config();
 connectDB();
 const corsOptions = {
   origin: ["https://watchvault.gosagirma.me",'http://localhost:5173'],
