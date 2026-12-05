@@ -3,6 +3,8 @@ import routes from './routes/ai.js';
 import dotenv from 'dotenv';
 import morgan from 'morgan';
 import cors from 'cors';
+import connectDB from './config/db.js';
+connectDB();
 const corsOptions = {
   origin: ["https://watchvault.gosagirma.me",'http://localhost:5173'],
   methods: ['POST','GET'],
