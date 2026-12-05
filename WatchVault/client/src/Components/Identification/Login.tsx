@@ -1,9 +1,9 @@
 import { useState } from "react";
 import "./Login-and-register.css";
 import { Link, useNavigate, useLocation} from "react-router-dom";
-
+import api from "../../../service/axios.js";
 export default function Login() {
-  const [form, setForm] = useState({ username: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
   const navigate = useNavigate(); // for programmatic navigation
   const location = useLocation();
   const isToggled = location.state?.isToggled || false;
@@ -11,12 +11,12 @@ export default function Login() {
     e.preventDefault();
     const maySavedUser=localStorage.getItem("user")
     const savedUser = maySavedUser?JSON.parse(maySavedUser):"";
-    if (!form.username || !form.password) {
+    if (!form.email || !form.password) {
       alert("Please fill all fields");
       return;
     }
 
-    if (savedUser?.username === form.username && savedUser?.password === form.password) {
+    if (savedUser?.email === form.email && savedUser?.password === form.password) {
       alert("Login successful!");
       navigate("/"); // go to home page
     } else if(!savedUser) {
@@ -34,9 +34,9 @@ export default function Login() {
         <input
           type="text"
           id="username"
-          value={form.username}
+          value={form.email}
           autoComplete="off"
-          onChange={(e) => setForm({ ...form, username: e.target.value })}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
           minLength={3}
           maxLength={15}
           required
