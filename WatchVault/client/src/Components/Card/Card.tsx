@@ -41,7 +41,7 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
   const isFavorite = watchList.some(
     (movie: any) => movie.id === tryMovie.id
   );
-  const LoggedIn=localStorage.getItem("user")!==null;
+  const LoggedIn= localStorage.getItem("loggedin") !== null;
   function toggleWatchList() {
     if(!LoggedIn){
       navigate("/login", { state: { isToggled: isToggled } });

@@ -1,58 +1,62 @@
 import "./Login-and-register.css";
-import { Form, useActionData, redirect,Link ,useLocation, type ActionFunctionArgs} from "react-router-dom";
+import {
+  Form, Link, redirect, useActionData, useLocation, useNavigation,
+  type ActionFunctionArgs,
+} from "react-router-dom";
+import { isAxiosError } from "axios";
+import api from "../../../service/axios.js";
+
 export default function Register() {
-  const data = useActionData();
+  const data = useActionData() as { error?: string } | undefined;
   const location = useLocation();
-  const isToggled = location.state?.isToggled || false;
+  const navigation = useNavigation();
+  const isToggled = location.state?.isToggled ?? false;
+  const isSubmitting = navigation.state === "submitting";
+
   return (
     <div className={`login-page ${isToggled ? "dark-theme" : ""}`}>
       <h2 className="login-title">Welcome to movie app!</h2>
       <Form method="post" className={`login-form ${isToggled ? "dark-form" : ""}`}>
         <label htmlFor="username">Username:</label>
-        <input type="text" 
-        id="username" 
-        name="username" 
-        autoComplete="off"
-        minLength={3}
-        maxLength={15}
-        required />
-       
+        <input type="text" id="username" name="username"
+          autoComplete="username" minLength={3} maxLength={15} required />
+
+        <label htmlFor="email">Email:</label>
+        <input type="email" id="email" name="email" autoComplete="email" required />
 
         <label htmlFor="password">Password:</label>
-        <input type="password" 
-        id="password"
-        minLength={6}
-        maxLength={20}
-        autoComplete="off"
-        name="password" required />
+        <input type="password" id="password" name="password"
+          autoComplete="new-password" minLength={6} maxLength={64} required />
 
-        <button type="submit">Register</button>
-        <Link className="register-link" to="/login">Already have an account? Login</Link>
+        {data?.error && <p role="alert" style={{ color: "red" }}>{data.error}</p>}
+
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Registering..." : "Register"}
+        </button>
+        <Link className="register-link" to="/login" state={{ isToggled }}>
+          Already have an account? Login
+        </Link>
         <Link className="go-back" to="/">Go Back</Link>
       </Form>
-  
-      {data?.error && <p style={{ color: "red" }}>{data.error}</p>}
     </div>
   );
 }
 
 export const registerAction = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
-  const submission = {
-    username: formData.get("username"),
-    password: formData.get("password"),
-  };
+  const username = String(formData.get("username") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
 
-  if (!submission.username || !submission.password) {
+  if (!username || !email || !password) {
     return { error: "Please fill all the fields" };
   }
-  else{
-    
-  // For demo purposes only (real app would call API here)
-  localStorage.setItem("user", JSON.stringify(submission));
-  alert("Login successful!");
+
+  try {
+    await api.post("/auth/register", { username, email, password });
+    return redirect("/");
+  } catch (err) {
+    const message = isAxiosError(err) ? err.response?.data?.message : undefined;
+    return { error: message ?? "Registration failed. Please try again." };
   }
-
-
-  return redirect("/");
 };

@@ -1,28 +1,26 @@
 import { useState } from "react";
 import "./Login-and-register.css";
 import { Link, useNavigate, useLocation} from "react-router-dom";
-
+import api from "../../../service/axios.js";
 export default function Login() {
-  const [form, setForm] = useState({ username: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
   const navigate = useNavigate(); // for programmatic navigation
   const location = useLocation();
   const isToggled = location.state?.isToggled || false;
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [error, setError] = useState<string | null>(null);
+  const handleSubmit = async(e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const maySavedUser=localStorage.getItem("user")
-    const savedUser = maySavedUser?JSON.parse(maySavedUser):"";
-    if (!form.username || !form.password) {
-      alert("Please fill all fields");
-      return;
+    const { email, password } = form;
+    try{
+    const respose = await api.post("/auth/login", { email, password });
+    console.log(respose);
+    if (respose.status === 200) {
+      alert("Congrats! now you can save your favourites!")
+      localStorage.setItem("loggedin","yes")
+      return navigate("/", { state: { isToggled } });
     }
-
-    if (savedUser?.username === form.username && savedUser?.password === form.password) {
-      alert("Login successful!");
-      navigate("/"); // go to home page
-    } else if(!savedUser) {
-      alert("Please! register first.");
-    }else{
-      alert("Invalid username or password");
+  }catch(err){
+      alert("Login failed. Please check your credentials.");
     }
   };
 
@@ -30,15 +28,13 @@ export default function Login() {
     <div className={`login-page ${isToggled ? "dark-theme" : ""}`}>
       <h2 className="login-title">Welcome back!</h2>
       <form onSubmit={handleSubmit} className={`login-form ${isToggled ? "dark-form" : ""}`}>
-        <label htmlFor="username">Username:</label>
+        <label htmlFor="username">email:</label>
         <input
-          type="text"
           id="username"
-          value={form.username}
-          autoComplete="off"
-          onChange={(e) => setForm({ ...form, username: e.target.value })}
-          minLength={3}
-          maxLength={15}
+          value={form.email}
+          autoComplete="on"
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          type="email"
           required
         />
 
