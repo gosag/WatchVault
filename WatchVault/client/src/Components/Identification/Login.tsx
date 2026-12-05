@@ -16,6 +16,7 @@ export default function Login() {
     console.log(respose);
     if (respose.status === 200) {
       alert("Congrats! now you can save your favourites!")
+      localStorage.setItem("loggedin","yes")
       return navigate("/", { state: { isToggled } });
     }
   }catch(err){

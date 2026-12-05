@@ -116,7 +116,7 @@ const getMoreRecomendations= async()=>{
     m.title.toLowerCase().includes(searchValue.toLowerCase())
   );
 
-  const logged = localStorage.getItem("user") !== null;
+  const logged = localStorage.getItem("loggedin") !== null;
 
   return (
     <div className={`header ${isToggled ? "dark" : "light"}`}>
