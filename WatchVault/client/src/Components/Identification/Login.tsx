@@ -28,9 +28,9 @@ export default function Login() {
     <div className={`login-page ${isToggled ? "dark-theme" : ""}`}>
       <h2 className="login-title">Welcome back!</h2>
       <form onSubmit={handleSubmit} className={`login-form ${isToggled ? "dark-form" : ""}`}>
-        <label htmlFor="username">email:</label>
+        <label htmlFor="email">Email:</label>
         <input
-          id="username"
+          id="email"
           value={form.email}
           autoComplete="on"
           onChange={(e) => setForm({ ...form, email: e.target.value })}

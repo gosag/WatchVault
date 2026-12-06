@@ -153,8 +153,8 @@ function MovieLoadingSceleton(){
 }} className='go-top'><i className="fa-solid fa-chevron-up"></i>
 </div>}
     <div className='box-wrapper'>
-    {searchValue.length===0 && !loading && movies.length > 0 && movies.map((movie:Movie)=>(
-          <div key={movie.id}> 
+    {searchValue.length===0 && !loading && movies.length > 0 && movies.map((movie:Movie, index:number)=>(
+          <div key={index}> 
              <Card tryMovie={movie} 
               watchList={watchList}
               setWatchList={setWatchList}
