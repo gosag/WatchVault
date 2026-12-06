@@ -1,6 +1,7 @@
 import "./Card.css";
 import { useState, useEffect } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import api from "../../../service/axios.js";
   type Movie = {
   id: number;
   title: string;
@@ -42,17 +43,35 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
     (movie: any) => movie.id === tryMovie.id
   );
   const LoggedIn= localStorage.getItem("loggedin") !== null;
+  const addMovie= async ()=>{
+    try{
+      await api.post("/movies/add", tryMovie);
+    }catch(err){
+      console.log("Error adding movie:", err);
+    }
+  }
+  const removeMovie= async ()=>{
+    try{
+      await api.delete(`/movies/delete/${tryMovie.id}`);
+    }catch(err){
+      console.log("Error removing movie:", err);
+    }
+  }
   function toggleWatchList() {
     if(!LoggedIn){
       navigate("/login", { state: { isToggled: isToggled } });
     }
     else{
     if (isFavorite) {
+      removeMovie();
       setWatchList(prev =>
         prev.filter(movie => movie.id !== tryMovie.id)
       );
+      
     } else {
+      addMovie();
       setWatchList(prev => [...prev, tryMovie]);
+      
     }
   }}
  

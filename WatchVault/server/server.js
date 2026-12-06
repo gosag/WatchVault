@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import cors from 'cors';
 import connectDB from './config/db.js';
 import AuthRouter from './routes/auth.js';
+import moviesRouter from './routes/moviesRoutes.js';
 connectDB();
 const corsOptions = {
   origin: ["https://watchvault.gosagirma.me",'http://localhost:5173'],
@@ -25,6 +26,7 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 app.use('/api/auth', AuthRouter);
+app.use('/api/movies', moviesRouter);
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () => {
