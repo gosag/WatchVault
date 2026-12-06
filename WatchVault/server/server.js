@@ -9,7 +9,7 @@ import moviesRouter from './routes/moviesRoutes.js';
 connectDB();
 const corsOptions = {
   origin: ["https://watchvault.gosagirma.me",'http://localhost:5173'],
-  methods: ['POST','GET'],
+  methods: ['POST','GET','DELETE', 'PUT', 'PATCH'],
   allowedHeaders: 'Content-Type,Authorization',
   credentials: true,
 };
