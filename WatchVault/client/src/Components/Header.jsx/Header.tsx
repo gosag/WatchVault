@@ -1,8 +1,6 @@
 import './Header.css'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { isAxiosError } from 'axios'
-import api from '../../../service/axios.js'
 
 type MovieType = {
   id: number;
@@ -39,15 +37,22 @@ const Header = ({ isToggled, setIsToggled, movies, searchValue, setSearchValue, 
   const [loading, setLoading] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [error, setError] = useState('');
+  const savedLastWatchList = localStorage.getItem("lastWatchList");
+  const initialLastWatchList = savedLastWatchList ? JSON.parse(savedLastWatchList) : [];
+  const [lastWatchList, setLastWatchList] = useState<MovieType[]>(initialLastWatchList);
+  const BASE_URL = import.meta.env.VITE_API_URL
+  const isTHeWatchListSame = (current: MovieType[], last: MovieType[]) => {
+    if (current.length !== last.length) return false;
+    for (let i = 0; i < current.length; i++) {
+      if (current?.[i]?.id !== last?.[i]?.id) return false;
+    }
+    return true;
+  }
+  const isTheSameTrue= isTHeWatchListSame(watchList,lastWatchList);
   const getRecommendations = async () => {
 
     if (watchList.length === 0) {
       alert("Your watchlist is empty! Add some movies first.");
-      return;
-    }
-    if (!localStorage.getItem("accessToken")) {
-      setOverlayOpen(true);
-      setError("Please log in to use AI recommendations.");
       return;
     }
     setOverlayOpen(true);
@@ -56,14 +61,30 @@ const Header = ({ isToggled, setIsToggled, movies, searchValue, setSearchValue, 
     setLoading(true);
 
     try {
-      const { data } = await api.post("/ai/recommend", { movies: watchList });
+        if (isTheSameTrue) {
+            const savedRecs = localStorage.getItem('recs');
+            if (savedRecs) {
+                setRecs(JSON.parse(savedRecs));
+                setLoading(false);
+                return;
+            }
+        }
+      const res = await fetch(`${BASE_URL}/api/ai/recommend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ movies: watchList })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || 'Something went wrong');
       setRecs(data.recommendations);
+
+      localStorage.setItem("lastWatchList", JSON.stringify(watchList));
+      setLastWatchList(watchList);
+      localStorage.setItem('recs', JSON.stringify(data.recommendations));
     } catch (err: any) {
-      setError(
-        (isAxiosError(err) && err.response?.data?.message) ||
-        err.message ||
-        'Failed to get recommendations. Please try again.',
-      );
+      setError(err.message || 'Failed to get recommendations. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -72,21 +93,21 @@ const Header = ({ isToggled, setIsToggled, movies, searchValue, setSearchValue, 
 const getMoreRecomendations= async()=>{
 
   try{
-    setError('');
     setLoadingMore(true);
-    const { data } = await api.post("/ai/recommend/more", {
-      movies: watchList,
-      recommendations: recs,
-    });
+    const res= await fetch(`${BASE_URL}/api/ai/recommend/more`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ movies: watchList, recommendations: recs })
+    })
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.message || 'Something went wrong');
     setRecs(prev => {
-      return [...prev, ...data.recommendations];
-    });
-  }catch(error: any){
-    setError(
-      (isAxiosError(error) && error.response?.data?.message) ||
-      error.message ||
-      'Failed to get more recommendations. Please try again.',
-    );
+    const merged = [...prev, ...data.recommendations];
+    localStorage.setItem('recs', JSON.stringify(merged));
+    return merged;
+  });
+  }catch(error){
+    console.log(error)
   }finally{
     setLoadingMore(false);
   }
