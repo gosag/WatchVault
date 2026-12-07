@@ -2,24 +2,11 @@ import "./Card.css";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../../service/axios.js";
-  type Movie = {
-  id: number;
-  title: string;
-  poster_path: string;
-  release_date?: string;
-  vote_average: number;
-  release_year?: string;
-};
+import type { WatchlistMovie } from "../../utils/pendingMovie.js";
 type CardProps={
-  watchList:any,
-  setWatchList: React.Dispatch<React.SetStateAction<Movie[]>>,
-  tryMovie:{
-    id:number,
-    title:string,
-    poster_path:string,
-    vote_average:number,
-    release_date?:string
-  },
+  watchList: WatchlistMovie[],
+  setWatchList: React.Dispatch<React.SetStateAction<WatchlistMovie[]>>,
+  tryMovie: WatchlistMovie,
   isToggled:boolean
 }
 const removeMovies= async (movieId:number)=>{

@@ -15,8 +15,10 @@ export const savedPendingMovie = async (movie: WatchlistMovie) => {
   const watchList: WatchlistMovie[] = savedWatchlist
     ? JSON.parse(savedWatchlist)
     : [];
-  if (!watchList.some((savedMovie) => savedMovie.id === movie.id)) {
-    localStorage.setItem("watchList", JSON.stringify([...watchList, movie]));
-  }
+  const updatedWatchList = watchList.some((savedMovie) => savedMovie.id === movie.id)
+    ? watchList
+    : [...watchList, movie];
+  localStorage.setItem("watchList", JSON.stringify(updatedWatchList));
+  window.dispatchEvent(new CustomEvent("watchlist-updated", { detail: updatedWatchList }));
   localStorage.removeItem("pendingMovie");
 };
