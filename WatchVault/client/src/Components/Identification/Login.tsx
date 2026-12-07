@@ -10,7 +10,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const handleSubmit = async(e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const { username, password } = form;
+    const { email: username, password } = form;
     try{
     const respose = await api.post("/auth/login", { username, password });
     console.log(respose);
