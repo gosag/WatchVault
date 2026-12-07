@@ -22,7 +22,20 @@ type CardProps={
   },
   isToggled:boolean
 }
-
+const addMovies= async (movie:CardProps["tryMovie"])=>{
+  try {
+    await api.post("/movies/add", movie);
+  } catch (error) {
+    console.error("Error adding movie:", error);
+  }
+}
+const removeMovies= async (movieId:number)=>{
+  try {
+    await api.delete(`/movies/delete/${movieId}`);
+  } catch (error) {
+    console.error("Error removing movie:", error);
+  }
+}
 const savePendingMovie = (movie: CardProps["tryMovie"]) => {
   localStorage.setItem("pendingMovie", JSON.stringify(movie));
 };
@@ -58,8 +71,10 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
       setWatchList(prev =>
         prev.filter(movie => movie.id !== tryMovie.id)
       );
+      removeMovies(tryMovie.id);
     } else {
       setWatchList(prev => [...prev, tryMovie]);
+      addMovies(tryMovie);
     }
   }}
  
