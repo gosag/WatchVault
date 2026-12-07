@@ -12,7 +12,7 @@ export default function Register() {
   const navigation = useNavigation();
   const isToggled = location.state?.isToggled ?? false;
   const isSubmitting = navigation.state === "submitting";
-
+  
   return (
     <div className={`login-page ${isToggled ? "dark-theme" : ""}`}>
       <h2 className="login-title">Welcome to movie app!</h2>
@@ -53,8 +53,10 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
   }
 
   try {
-    await api.post("/auth/register", { username, email, password });
+    const respose = await api.post("/auth/register", { username, email, password });
     localStorage.setItem("loggedin","yes")
+    const { accessToken } = respose.data;
+    localStorage.setItem("accessToken", accessToken);
     alert("Congrats! you have signed up. Enjoy the full feature now!")
     return redirect("/");
   } catch (err) {

@@ -15,6 +15,8 @@ export default function Login() {
     const respose = await api.post("/auth/login", { email, password });
     console.log(respose);
     if (respose.status === 200) {
+      const { accessToken } = respose.data;
+      localStorage.setItem("accessToken", accessToken);
       alert("Congrats! now you can save your favourites!")
       localStorage.setItem("loggedin","yes")
       return navigate("/", { state: { isToggled } });
