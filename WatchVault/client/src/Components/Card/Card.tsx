@@ -1,6 +1,7 @@
 import "./Card.css";
 import { useState, useEffect } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import api from "../../../service/axios.js";
   type Movie = {
   id: number;
   title: string;
@@ -44,6 +45,7 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
   const LoggedIn= localStorage.getItem("loggedin") !== null;
   function toggleWatchList() {
     if(!LoggedIn){
+      savePendingMovie(tryMovie);
       navigate("/login", { state: { isToggled: isToggled } });
     }
     else{
