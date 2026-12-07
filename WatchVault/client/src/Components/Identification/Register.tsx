@@ -54,8 +54,11 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
 
   try {
     await api.post("/auth/register", { username, email, password });
+    localStorage.setItem("loggedin","yes")
+    alert("Congrats! you have signed up. Enjoy the full feature now!")
     return redirect("/");
   } catch (err) {
+    localStorage.removeItem("loggedin");
     const message = isAxiosError(err) ? err.response?.data?.message : undefined;
     return { error: message ?? "Registration failed. Please try again." };
   }
