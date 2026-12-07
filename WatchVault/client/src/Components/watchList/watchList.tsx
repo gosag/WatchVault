@@ -2,15 +2,28 @@ import { useEffect, useState } from "react";
 import "./watchList.css";
 import { Link, useOutletContext } from "react-router-dom";
 import type { WatchlistContext } from "../Layouts/RootLayout.js";
+import api from "../../../service/axios.js";
 function WatchList() {
     const { watchList, setWatchList } = useOutletContext<WatchlistContext>();
     const [toggle,setToggle]=useState( localStorage.getItem('isToggled') === 'true'||false)
     useEffect(() => {
     localStorage.setItem('isToggled', toggle.toString());
   }, [toggle]);
+  const removeMovies= async (movieId:number)=>{
+    try {
+      await api.delete(`/movies/delete/${movieId}`);
+    } catch (error) {
+      console.error("Error removing movie:", error);
+    }
+  }
     function RemoveHandler(id:number){
-        setWatchList((movies) => movies.filter((movie) => movie.id !== id));
-        
+        try{
+          removeMovies(id)
+          setWatchList((movies) => movies.filter((movie) => movie.id !== id));
+        }
+        catch(error){
+          console.error(error)
+        }   
     }
 if (watchList.length === 0) {
   return (

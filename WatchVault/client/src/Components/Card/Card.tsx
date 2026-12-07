@@ -8,7 +8,7 @@ type CardProps={
   setWatchList: React.Dispatch<React.SetStateAction<WatchlistMovie[]>>,
   tryMovie: WatchlistMovie,
   isToggled:boolean
-}
+};
 const removeMovies= async (movieId:number)=>{
   try {
     await api.delete(`/movies/delete/${movieId}`);
