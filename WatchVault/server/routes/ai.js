@@ -1,6 +1,10 @@
 import express from 'express';
+import User from '../models/User.js';
+import authMiddleware from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
+const GEMINI_USAGE_LIMIT = 3;
+const FREE_TRIAL_EXHAUSTED_MESSAGE = "You're out of your free trial. You've used all 3 Gemini recommendation requests.";
 
     const PROMPT = (movies, recommendations) => {
       const watchedTitles = movies.map(m => m.title).join(', ');
@@ -67,8 +71,15 @@ const getAttempts = () => {
   ];
 };
 
-router.post('/recommend', async (req, res) => {
+const handleRecommendation = async (req, res, includeMore) => {
   const { movies } = req.body;
+  const recommendations = includeMore && Array.isArray(req.body.recommendations)
+    ? req.body.recommendations
+    : [];
+  if (!Array.isArray(movies)) {
+    return res.status(400).json({ message: 'A movie list is required' });
+  }
+
   const attempts = getAttempts();
 
   if (attempts.length === 0) {
@@ -76,72 +87,88 @@ router.post('/recommend', async (req, res) => {
     return res.status(500).json({ message: 'Server configuration error' });
   }
 
-  let data;
-  let lastError;
-
-  for (const { model, key } of attempts) {
-    try {
-      console.log(`Trying ${model} with key ...${key.slice(-4)}`);
-      data = await callGemini(key, model, movies);
-      console.log(`Success with ${model}`);
-      break;
-    } catch (err) {
-      console.warn(`${model} (key ...${key.slice(-4)}) failed:`, err.message);
-      lastError = err;
-    }
-  }
-
-  if (!data) {
-    console.error('All attempts exhausted:', lastError?.message);
-    return res.status(502).json({ message: 'Failed to get recommendations' });
-  }
-
+  let usageReserved = false;
   try {
-    const text = data.candidates[0].content.parts[0].text;
-    const recommendations = JSON.parse(text.replace(/```json|```/g, '').trim());
-    res.json({ recommendations });
-  } catch (err) {
-    console.error('Failed to parse Gemini response:', err);
-    res.status(500).json({ message: 'Invalid response from AI' });
-  }
-});
-router.post('/recommend/more', async (req, res) => {
-  const { movies, recommendations } = req.body;
-  const attempts = getAttempts();
+    const user = await User.findOneAndUpdate(
+      {
+        _id: req.user.userId,
+        $or: [
+          { geminiUsage: { $lt: GEMINI_USAGE_LIMIT } },
+          { geminiUsage: { $exists: false } },
+        ],
+      },
+      { $inc: { geminiUsage: 1 } },
+      { new: true },
+    );
 
-  if (attempts.length === 0) {
-    console.error('No Gemini API keys configured');
-    return res.status(500).json({ message: 'Server configuration error' });
-  }
-
-  let data;
-  let lastError;
-
-  for (const { model, key } of attempts) {
-    try {
-      console.log(`Trying ${model} with key ...${key.slice(-4)}`);
-      data = await callGemini(key, model, movies, recommendations);
-      console.log(`Success with ${model}`);
-      break;
-    } catch (err) {
-      console.warn(`${model} (key ...${key.slice(-4)}) failed:`, err.message);
-      lastError = err;
+    if (!user) {
+      return res.status(403).json({ message: FREE_TRIAL_EXHAUSTED_MESSAGE });
     }
-  }
+    usageReserved = true;
 
-  if (!data) {
-    console.error('All attempts exhausted:', lastError?.message);
-    return res.status(502).json({ message: 'Failed to get recommendations' });
-  }
+    let data;
+    let lastError;
+    for (const { model, key } of attempts) {
+      try {
+        console.log(`Trying ${model} with key ...${key.slice(-4)}`);
+        data = await callGemini(key, model, movies, recommendations);
+        console.log(`Success with ${model}`);
+        break;
+      } catch (err) {
+        console.warn(`${model} (key ...${key.slice(-4)}) failed:`, err.message);
+        lastError = err;
+      }
+    }
 
-  try {
-    const text = data.candidates[0].content.parts[0].text;
-    const recommendations = JSON.parse(text.replace(/```json|```/g, '').trim());
-    res.json({ recommendations });
+    if (!data) {
+      console.error('All attempts exhausted:', lastError?.message);
+      const error = new Error('Failed to get recommendations');
+      error.statusCode = 502;
+      throw error;
+    }
+
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (typeof text !== 'string') {
+      const error = new Error('Invalid response from AI');
+      error.statusCode = 500;
+      throw error;
+    }
+
+    let parsedRecommendations;
+    try {
+      parsedRecommendations = JSON.parse(text.replace(/```json|```/g, '').trim());
+    } catch {
+      const error = new Error('Invalid response from AI');
+      error.statusCode = 500;
+      throw error;
+    }
+    if (!Array.isArray(parsedRecommendations)) {
+      const error = new Error('Invalid response from AI');
+      error.statusCode = 500;
+      throw error;
+    }
+    return res.json({ recommendations: parsedRecommendations });
   } catch (err) {
-    console.error('Failed to parse Gemini response:', err);
-    res.status(500).json({ message: 'Invalid response from AI' });
+    if (usageReserved) {
+      try {
+        await User.updateOne(
+          { _id: req.user.userId },
+          { $inc: { geminiUsage: -1 } },
+        );
+      } catch (rollbackError) {
+        console.error('Failed to release Gemini usage reservation:', rollbackError);
+      }
+    }
+    console.error('Gemini recommendation request failed:', err);
+    return res.status(err.statusCode ?? 502).json({
+      message: err.statusCode === 500
+        ? 'Invalid response from AI'
+        : 'Failed to get recommendations',
+    });
   }
-});
+};
+
+router.post('/recommend', authMiddleware, (req, res) => handleRecommendation(req, res, false));
+router.post('/recommend/more', authMiddleware, (req, res) => handleRecommendation(req, res, true));
 
 export default router;

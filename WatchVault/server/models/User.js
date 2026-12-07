@@ -13,6 +13,10 @@ const userSchema = new Schema({
     type: String,
     required: true,
   },
+  geminiUsage:{
+    type: Number,
+    default: 0,
+  }
 });
 
 const User = model("User", userSchema);
