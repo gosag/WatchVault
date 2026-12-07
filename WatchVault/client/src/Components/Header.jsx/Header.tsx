@@ -117,10 +117,44 @@ const getMoreRecomendations= async()=>{
   );
 
   const logged = localStorage.getItem("loggedin") !== null;
+  const isLoggedIn = Boolean(localStorage.getItem("accessToken"));
 
   return (
     <div className={`header ${isToggled ? "dark" : "light"}`}>
       <div className="header-container">
+        {/* Welcome banner: rendered on every screen, but CSS only displays it on large screens */}
+        {isLoggedIn ? (
+          <div className="welcome-banner welcome-banner--in">
+            <span className="welcome-avatar" aria-hidden="true">
+              <i className="fa-solid fa-film"></i>
+            </span>
+            <div className="welcome-text">
+              <span className="welcome-title">
+                Welcome back <span className="welcome-wave" aria-hidden="true">👋</span>
+              </span>
+              <span className="welcome-sub">Ready for your next watch?</span>
+            </div>
+          </div>
+        ) : (
+          <div className="welcome-banner welcome-banner--out">
+            <span className="welcome-avatar" aria-hidden="true">
+              <i className="fa-solid fa-wand-magic-sparkles"></i>
+            </span>
+            <div className="welcome-text">
+              <span className="welcome-title">Unlock your watchlist</span>
+              <span className="welcome-sub">Log in to save movies &amp; get AI picks</span>
+            </div>
+            <Link
+              to="/login"
+              state={{ isToggled, returnTo: "/" }}
+              className="welcome-login-btn"
+            >
+              Log in
+              <i className="fa-solid fa-arrow-right"></i>
+            </Link>
+          </div>
+        )}
+
         <div className='inner-header-container'>
           <input
             className='search-input'
