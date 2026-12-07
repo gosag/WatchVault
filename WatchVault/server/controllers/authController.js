@@ -28,6 +28,8 @@ export const loginUser = async (req, res, next) => {
   const { email, password } = req.body;
   try{
      const user = await User.findOne({ email});
+     console.log(`the email is: ${email} & the password is: ${password}`)
+     console.log(`the user is: ${user}`)
      console.log("the request has reached the server")
      if(!user){
         return res.status(404).json({ message: "User not found" });

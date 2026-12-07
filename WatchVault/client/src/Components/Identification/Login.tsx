@@ -10,9 +10,9 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const handleSubmit = async(e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const { email: username, password } = form;
+    const { email: email, password } = form;
     try{
-    const respose = await api.post("/auth/login", { username, password });
+    const respose = await api.post("/auth/login", { email, password });
     console.log(respose);
     if (respose.status === 200) {
       alert("Congrats! now you can save your favourites!")
