@@ -9,9 +9,12 @@ const authMiddleware = (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     (req).user = decoded;
     console.log("Decoded user:", decoded);
+    if(!decoded.userId){
+        return res.status(401).json({message:"Unauthorized"})
+    }
     next();
   } catch (err) {
-    return res.status(401).json({ message: "Unauthorized" });
+    return res.status(500).json({ message: "server error" });
   }
 };
 export default authMiddleware;

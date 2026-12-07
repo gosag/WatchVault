@@ -1,6 +1,7 @@
 import {Schema, model} from 'mongoose';
 
 const movieSchema = new Schema({
+    userId:{type:String, required:true},
     adult: { type: Boolean, required: true },
     backdrop_path: { type: String, required: true },
     movieId: { type: Number, required: true, unique: true },

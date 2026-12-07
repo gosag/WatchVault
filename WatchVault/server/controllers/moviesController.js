@@ -8,6 +8,7 @@ export const addMovie= async (req, res) => {
         return res.status(400).json({ message: 'Movie already exists' });
     }
     const movie = new Movie({
+        userId: req.user.userId,
         adult,
         backdrop_path,
         movieId: id,
@@ -31,7 +32,7 @@ export const addMovie= async (req, res) => {
 export const deleteMovie = async (req, res) => {
     try {
         const { id } = req.params;
-        const deletedMovie = await Movie.findOneAndDelete({ movieId: id });
+        const deletedMovie = await Movie.findOneAndDelete({ movieId: id, userId: req.user.userId });
         if (!deletedMovie) {
             return res.status(404).json({ message: 'Movie not found' });
         }
