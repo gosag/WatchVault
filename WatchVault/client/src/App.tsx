@@ -1,10 +1,12 @@
-import { useState,useEffect, useCallback} from 'react'
+import { useState,useEffect, useCallback } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import './App.css'
 import Card from './Components/Card/Card.js'
 import Header from './Components/Header.jsx/Header.js'
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { useInfiniteScroll } from './hooks/useInfiniteScroll.js';
+import type { WatchlistContext } from './Components/Layouts/RootLayout.js'
 
 function App() {
   type Movie = {
@@ -22,10 +24,7 @@ function App() {
   const [show,setShow]=useState(false)
   const [isToggled,setIsToggled]=useState(
   localStorage.getItem('isToggled') === 'true'||false)
-  const [watchList, setWatchList] = useState(() => {
-  const saved = localStorage.getItem("watchList");
-  return saved ? JSON.parse(saved) : []
-  });
+  const { watchList, setWatchList } = useOutletContext<WatchlistContext>();
   const [searchValue,setSearchValue]=useState('')
   
   // Initial load - fetch first page
@@ -99,9 +98,6 @@ useEffect(()=>{
     threshold: 0.1,
     rootMargin: '200px', // Start loading 200px before reaching bottom
   });
-  useEffect(() => {
-  localStorage.setItem("watchList", JSON.stringify(watchList));
-}, [watchList]);
 useEffect(()=>{
   localStorage.setItem('isToggled',isToggled.toString())
 },[isToggled])

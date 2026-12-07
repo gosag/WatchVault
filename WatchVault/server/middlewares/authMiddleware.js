@@ -1,18 +1,22 @@
 import jwt from "jsonwebtoken";
-import { Request, Response, NextFunction } from "express";
-
-export const authMiddleware = (req, res, next) => {
-  const token = req.body
-
-  if (!token) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
-
+const authMiddleware = (req, res, next) => {
+  const token = req.headers.authorization?.split(" ")[1];
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!token) {
+        return res.status(401).json({ message: "Unauthorized" });
+    }
+    console.log("Token received:", token);
+    const decoded = jwt.verify(token, process.env.SECRET_KEY);
     (req).user = decoded;
+    console.log("Decoded user:", decoded);
+    if(!decoded.userId){
+        return res.status(401).json({message:"Unauthorized"})
+    }
     next();
   } catch (err) {
-    return res.status(401).json({ message: "Unauthorized" });
+    console.error("JWT verification error:", err);
+    return res.status(500).json({ message: "server error" });
+    
   }
 };
+export default authMiddleware;

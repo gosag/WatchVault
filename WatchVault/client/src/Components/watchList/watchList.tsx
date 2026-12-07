@@ -1,28 +1,15 @@
 import { useEffect, useState } from "react";
 import "./watchList.css";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import type { WatchlistContext } from "../Layouts/RootLayout.js";
 function WatchList() {
-    const [watchList,setWatchList]=useState([])
+    const { watchList, setWatchList } = useOutletContext<WatchlistContext>();
     const [toggle,setToggle]=useState( localStorage.getItem('isToggled') === 'true'||false)
     useEffect(() => {
     localStorage.setItem('isToggled', toggle.toString());
   }, [toggle]);
-useEffect(() => {
-  console.log(localStorage.getItem("watchList"));
-}, []);
-
-    useEffect(()=>{
-        const stored = localStorage.getItem('watchList');
-        const storedList = stored ? JSON.parse(stored) : [];
-        setWatchList(storedList)
-    },[])
     function RemoveHandler(id:number){
-        const filteredMovies=watchList.filter((movie:{id:number})=>movie.id!==id)
-        setWatchList(filteredMovies)
-        localStorage.setItem(
-        "watchList",
-        JSON.stringify(filteredMovies)
-    );
+        setWatchList((movies) => movies.filter((movie) => movie.id !== id));
         
     }
 if (watchList.length === 0) {
@@ -41,7 +28,7 @@ if (watchList.length === 0) {
      </Link> 
         <h2 className="watchlist-header">My watchlist</h2>
         <div className="movies-container">
-        {watchList.map((movie:{title:string,id:number,vote_average:number,poster_path:string})=>(
+        {watchList.map((movie)=>(
             <div className="card-container" key={movie.id}>
                 <div className="image-contain">
                     <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}

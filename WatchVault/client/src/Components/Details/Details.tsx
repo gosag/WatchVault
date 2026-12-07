@@ -1,10 +1,12 @@
 import "./Details.css";
-import { useLocation, Navigate, useNavigate } from "react-router-dom";
+import { useLocation, Navigate, useNavigate, useOutletContext } from "react-router-dom";
 import { useEffect, useState } from "react";
+import type { WatchlistContext } from "../Layouts/RootLayout.js";
 
 function Details() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { watchList, setWatchList } = useOutletContext<WatchlistContext>();
   const [isInWatchList, setIsInWatchList] = useState(false);
   const { tryMovie } = location.state || {};
     const [toggle,setToggle]=useState( localStorage.getItem('isToggled') === 'true'||false)
@@ -16,25 +18,15 @@ function Details() {
     ? `https://image.tmdb.org/t/p/w500${tryMovie.poster_path}`
     : "https://via.placeholder.com/500x750?text=No+Image";
   useEffect(()=>{
-    const holdFSec=localStorage.getItem('watchList')
-    const watchList=holdFSec?JSON.parse(holdFSec):[];
       const exists=watchList.some((movie:{id:number})=>movie.id===tryMovie.id)
       setIsInWatchList(exists)
-    
-  },[tryMovie.id])
+  },[tryMovie.id, watchList])
   const handleAddToWatchList = () => {
-  const holdFsec=localStorage.getItem("watchList")
-  const watchList =holdFsec?JSON.parse(holdFsec):[];
   if (isInWatchList) {
     return;
   }
 
-  const updatedWatchList = [...watchList, tryMovie];
-  localStorage.setItem(
-    "watchList",
-    JSON.stringify(updatedWatchList)
-  );
-
+  setWatchList((movies) => [...movies, tryMovie]);
   setIsInWatchList(true);
 };
 
