@@ -1,24 +1,51 @@
 import { useState } from "react";
 import "./Login-and-register.css";
-import { Link, useNavigate, useLocation} from "react-router-dom";
+import { Link, useNavigate, useLocation, useOutletContext } from "react-router-dom";
 import api from "../../../service/axios.js";
 import { savedPendingMovie, type WatchlistMovie } from "../../utils/pendingMovie.js";
+import type { WatchlistContext } from "../Layouts/RootLayout.js";
+
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const navigate = useNavigate(); // for programmatic navigation
   const location = useLocation();
+  const { setWatchList } = useOutletContext<WatchlistContext>();
   const isToggled = location.state?.isToggled || false;
   const [error, setError] = useState<string | null>(null);
 
+  const fetchSavedMovies = async () => {
+    const response = await api.get("/movies/get");
+    if (!Array.isArray(response.data)) {
+      throw new Error("The saved movies response was not a list");
+    }
+
+    const fetchedMovies: WatchlistMovie[] = response.data.map(
+      (movie: {
+        movieId: number;
+        title: string;
+        poster_path?: string | null;
+        release_date?: string;
+        vote_average?: number;
+      }) => ({
+        id: movie.movieId,
+        title: movie.title,
+        poster_path: movie.poster_path ?? "",
+        ...(movie.release_date ? { release_date: movie.release_date } : {}),
+        vote_average: movie.vote_average ?? 0,
+      }),
+    );
+    setWatchList(fetchedMovies);
+  };
+
   const handleSubmit = async(e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(null);
     const { email: email, password } = form;
     try{
-    const respose = await api.post("/auth/login", { email, password });
-    console.log(respose);
-    if (respose.status === 200) {
-      const { accessToken } = respose.data;
+      const response = await api.post("/auth/login", { email, password });
+      const { accessToken } = response.data;
       localStorage.setItem("accessToken", accessToken);
+
       const savedMovie = localStorage.getItem("pendingMovie");
       if (savedMovie) {
         try {
@@ -29,10 +56,18 @@ export default function Login() {
           return;
         }
       }
+
+      try {
+        await fetchSavedMovies();
+      } catch (fetchError) {
+        console.error("Login succeeded, but saved movies could not be loaded:", fetchError);
+        setError("Login succeeded, but your watchlist could not be loaded. Please try logging in again.");
+        return;
+      }
+
       localStorage.setItem("loggedin","yes")
       return navigate("/", { state: { isToggled } });
-    }
-  }catch(err){
+    } catch(err) {
       setError("Login failed. Please check your credentials.");
     }
   };
