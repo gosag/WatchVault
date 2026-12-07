@@ -2,7 +2,7 @@ import "./Details.css";
 import { useLocation, Navigate, useNavigate, useOutletContext } from "react-router-dom";
 import { useEffect, useState } from "react";
 import type { WatchlistContext } from "../Layouts/RootLayout.js";
-
+import api from "../../../service/axios.js";
 function Details() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -13,7 +13,13 @@ function Details() {
   if (!tryMovie) {
     return <Navigate to="/" replace={true} />;
   }
-
+  const addMovie= async (movie: typeof tryMovie) => {
+    try {
+      await api.post("/movies/add", movie);
+    } catch (error) {
+      console.error("Error adding movie:", error);
+    }
+  };
   const imageUrl = tryMovie.poster_path
     ? `https://image.tmdb.org/t/p/w500${tryMovie.poster_path}`
     : "https://via.placeholder.com/500x750?text=No+Image";
@@ -25,9 +31,12 @@ function Details() {
   if (isInWatchList) {
     return;
   }
-
-  setWatchList((movies) => [...movies, tryMovie]);
-  setIsInWatchList(true);
+  addMovie(tryMovie).then(() => {
+    setWatchList((movies) => [...movies, tryMovie]);
+    setIsInWatchList(true);
+  }).catch((error) => {
+    console.error("Error adding movie:", error);
+  });
 };
 
   return (
