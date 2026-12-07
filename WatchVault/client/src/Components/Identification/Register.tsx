@@ -1,6 +1,6 @@
 import "./Login-and-register.css";
 import {
-  Form, Link, redirect, useActionData, useLocation, useNavigation,
+  Form, Link, replace, useActionData, useLocation, useNavigation,
   type ActionFunctionArgs,
 } from "react-router-dom";
 import { isAxiosError } from "axios";
@@ -35,7 +35,7 @@ export default function Register() {
         <button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Registering..." : "Register"}
         </button>
-        <Link className="register-link" to="/login" state={{ isToggled, returnTo }}>
+        <Link className="register-link" to="/login" replace state={{ isToggled, returnTo }}>
           Already have an account? Login
         </Link>
         <Link className="go-back" to="/">Go Back</Link>
@@ -66,12 +66,12 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
       } catch (saveError) {
         console.error("Registration succeeded, but the pending movie could not be saved:", saveError);
         alert("Your account was created, but the movie could not be saved. Please log in to retry.");
-        return redirect("/login");
+        return replace("/login");
       }
     }
     localStorage.setItem("loggedin", "yes");
     alert("Congrats! you have signed up. Enjoy the full feature now!")
-    return redirect(returnTo);
+    return replace(returnTo);
   } catch (err) {
     localStorage.removeItem("loggedin");
     const message = isAxiosError(err) ? err.response?.data?.message : undefined;

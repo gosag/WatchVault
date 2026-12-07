@@ -67,7 +67,7 @@ export default function Login() {
       }
 
       localStorage.setItem("loggedin","yes")
-      return navigate(returnTo, { state: { isToggled } });
+      return navigate(returnTo, { replace: true, state: { isToggled } });
     } catch(err) {
       setError("Login failed. Please check your credentials.");
     }
@@ -101,7 +101,7 @@ export default function Login() {
 
         {error && <p role="alert" style={{ color: "red" }}>{error}</p>}
         <button type="submit">Login</button>
-        <Link className="register-link" to="/register"
+        <Link className="register-link" to="/register" replace
         state={{ isToggled, returnTo }}
         >
           Don't have an account? Create one
