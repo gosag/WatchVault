@@ -5,7 +5,7 @@ import {
 } from "react-router-dom";
 import { isAxiosError } from "axios";
 import api from "../../../service/axios.js";
-
+import { savedPendingMovie, type WatchlistMovie } from "../../utils/pendingMovie.js";
 export default function Register() {
   const data = useActionData() as { error?: string } | undefined;
   const location = useLocation();
@@ -54,9 +54,19 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
 
   try {
     const respose = await api.post("/auth/register", { username, email, password });
-    localStorage.setItem("loggedin","yes")
     const { accessToken } = respose.data;
     localStorage.setItem("accessToken", accessToken);
+    const savedMovie = localStorage.getItem("pendingMovie");
+    if (savedMovie) {
+      try {
+        await savedPendingMovie(JSON.parse(savedMovie) as WatchlistMovie);
+      } catch (saveError) {
+        console.error("Registration succeeded, but the pending movie could not be saved:", saveError);
+        alert("Your account was created, but the movie could not be saved. Please log in to retry.");
+        return redirect("/login");
+      }
+    }
+    localStorage.setItem("loggedin", "yes");
     alert("Congrats! you have signed up. Enjoy the full feature now!")
     return redirect("/");
   } catch (err) {

@@ -2,12 +2,14 @@ import { useState } from "react";
 import "./Login-and-register.css";
 import { Link, useNavigate, useLocation} from "react-router-dom";
 import api from "../../../service/axios.js";
+import { savedPendingMovie, type WatchlistMovie } from "../../utils/pendingMovie.js";
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const navigate = useNavigate(); // for programmatic navigation
   const location = useLocation();
   const isToggled = location.state?.isToggled || false;
   const [error, setError] = useState<string | null>(null);
+
   const handleSubmit = async(e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const { email: email, password } = form;
@@ -17,12 +19,21 @@ export default function Login() {
     if (respose.status === 200) {
       const { accessToken } = respose.data;
       localStorage.setItem("accessToken", accessToken);
-      alert("Congrats! now you can save your favourites!")
+      const savedMovie = localStorage.getItem("pendingMovie");
+      if (savedMovie) {
+        try {
+          await savedPendingMovie(JSON.parse(savedMovie) as WatchlistMovie);
+        } catch (saveError) {
+          console.error("Login succeeded, but the pending movie could not be saved:", saveError);
+          setError("Login succeeded, but your movie could not be saved. Please try logging in again.");
+          return;
+        }
+      }
       localStorage.setItem("loggedin","yes")
       return navigate("/", { state: { isToggled } });
     }
   }catch(err){
-      alert("Login failed. Please check your credentials.");
+      setError("Login failed. Please check your credentials.");
     }
   };
 
@@ -52,6 +63,7 @@ export default function Login() {
           required
         />
 
+        {error && <p role="alert" style={{ color: "red" }}>{error}</p>}
         <button type="submit">Login</button>
         <Link className="register-link" to="/register"
         state={{isToggled:isToggled}}

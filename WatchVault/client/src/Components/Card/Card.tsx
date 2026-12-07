@@ -1,6 +1,6 @@
 import "./Card.css";
 import { useState, useEffect } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../../../service/axios.js";
   type Movie = {
   id: number;
@@ -22,13 +22,6 @@ type CardProps={
   },
   isToggled:boolean
 }
-const addMovies= async (movie:CardProps["tryMovie"])=>{
-  try {
-    await api.post("/movies/add", movie);
-  } catch (error) {
-    console.error("Error adding movie:", error);
-  }
-}
 const removeMovies= async (movieId:number)=>{
   try {
     await api.delete(`/movies/delete/${movieId}`);
@@ -36,7 +29,7 @@ const removeMovies= async (movieId:number)=>{
     console.error("Error removing movie:", error);
   }
 }
-const savePendingMovie = (movie: CardProps["tryMovie"]) => {
+const savePendingMovie = async (movie: CardProps["tryMovie"]) => {
   localStorage.setItem("pendingMovie", JSON.stringify(movie));
 };
 
@@ -61,7 +54,7 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
     (movie: any) => movie.id === tryMovie.id
   );
   const LoggedIn= localStorage.getItem("loggedin") !== null;
-  function toggleWatchList() {
+  async function toggleWatchList() {
     if(!LoggedIn){
       savePendingMovie(tryMovie);
       navigate("/login", { state: { isToggled: isToggled } });
@@ -73,11 +66,17 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
       );
       removeMovies(tryMovie.id);
     } else {
-      setWatchList(prev => [...prev, tryMovie]);
-      addMovies(tryMovie);
+      try {
+        await api.post("/movies/add", tryMovie);
+        setWatchList(prev =>
+          prev.some(movie => movie.id === tryMovie.id) ? prev : [...prev, tryMovie]
+        );
+      } catch (error) {
+        console.error("Error adding movie:", error);
+        alert("Could not save this movie. Please try again.");
+      }
     }
   }}
- 
 const imageUrl = tryMovie.poster_path
     ? `https://image.tmdb.org/t/p/w500${tryMovie.poster_path}`
     : "https://via.placeholder.com/500x750?text=No+Image";
