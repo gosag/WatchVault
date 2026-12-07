@@ -1,5 +1,5 @@
 import "./Card.css";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../../service/axios.js";
 import type { WatchlistMovie } from "../../utils/pendingMovie.js";
@@ -22,7 +22,14 @@ const savePendingMovie = async (movie: CardProps["tryMovie"]) => {
 
 const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
   const [ratingValue, setRatingValue] = useState("rating-0.png");
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const navigate = useNavigate();
+
+  // covers images that were already cached/complete before React attached onLoad
+  useEffect(() => {
+    if (imgRef.current?.complete) setImgLoaded(true);
+  }, []);
   useEffect(() => {
     const vote = tryMovie.vote_average;
     if (vote < 1) setRatingValue("rating-0.png");
@@ -68,13 +75,23 @@ const imageUrl = tryMovie.poster_path
     ? `https://image.tmdb.org/t/p/w500${tryMovie.poster_path}`
     : "https://via.placeholder.com/500x750?text=No+Image";
   return (
-    <div className={`card ${isToggled ? "dim-light-card" : ""}`}>
+    <div className={`card ${isToggled ? "dim-light-card" : ""} ${imgLoaded ? "is-loaded" : ""}`}>
       <div className="inner-card-container">
-        
+
         {/* Favorite Button Overlay */}
         <div
           className={`fav-container ${isFavorite ? "is-favourite" : ""}`}
           onClick={toggleWatchList}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleWatchList();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? "Remove from Watchlist" : "Add to Watchlist"}
           title={isFavorite ? "Remove from Watchlist" : "Add to Watchlist"}
         >
           <i className="fa-solid fa-heart"></i>
@@ -82,10 +99,13 @@ const imageUrl = tryMovie.poster_path
 
         {/* Poster Background */}
         <img
+          ref={imgRef}
           className="movie-poster"
           loading="lazy"
           src={imageUrl}
           alt={tryMovie.title}
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgLoaded(true)}
         />
 
         {/* Content Overlay */}

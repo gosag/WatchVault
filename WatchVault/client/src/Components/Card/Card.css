@@ -1,23 +1,64 @@
 /* Premium Movie Card CSS */
+
+/* ── Tokens (light by default; .dim-light-card switches to dark) ── */
+.card {
+  --card-bg: #f1f5f9;
+  --card-border: rgba(15, 23, 42, 0.08);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 10px 28px rgba(15, 23, 42, 0.14);
+  --card-shadow-hover:
+    0 2px 4px rgba(15, 23, 42, 0.08),
+    0 24px 44px -10px rgba(15, 23, 42, 0.32),
+    0 14px 40px -12px rgba(120, 115, 245, 0.5);
+  --skeleton-streak: rgba(255, 255, 255, 0.8);
+  --accent: linear-gradient(135deg, #ff6ec4 0%, #7873f5 100%);
+  --accent-glow: rgba(120, 115, 245, 0.5);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dim-light-card {
+  --card-bg: #1e1e2d;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --card-shadow-hover:
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    0 26px 48px -10px rgba(0, 0, 0, 0.65),
+    0 14px 44px -12px rgba(120, 115, 245, 0.55);
+  --skeleton-streak: rgba(255, 255, 255, 0.07);
+}
+
+/* ── Card ── */
 .card {
   position: relative;
   width: 100%;
   aspect-ratio: 2/3;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
-  background-color: #f1f5f9;
+  isolation: isolate;
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
   cursor: pointer;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.45s var(--ease-out),
+    box-shadow 0.45s var(--ease-out),
+    border-color 0.3s ease;
 }
 
-.card:hover {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-  border-color: rgba(56, 189, 248, 0.4);
+/* Only lift on devices that can really hover (no sticky hover on touch) */
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: var(--card-shadow-hover);
+    border-color: rgba(120, 115, 245, 0.45);
+  }
+}
+
+.card:active {
+  transform: scale(0.985);
 }
 
 .inner-card-container {
@@ -26,20 +67,53 @@
   position: relative;
 }
 
-/* Poster Image */
+/* ── Loading skeleton (sits behind the poster until it has loaded) ── */
+.card .inner-card-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(100deg, transparent 25%, var(--skeleton-streak) 50%, transparent 75%);
+  background-size: 250% 100%;
+  animation: cardShimmer 1.5s ease-in-out infinite;
+}
+
+.card.is-loaded .inner-card-container::before {
+  animation: none;
+}
+
+@keyframes cardShimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* ── Poster Image ── */
 .movie-poster {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.6s ease;
+  transition: transform 0.7s var(--ease-out), opacity 0.5s ease;
 }
 
-.card:hover .movie-poster {
-  transform: scale(1.08);
+/* fade the poster in once it has loaded (scoped so other pages are unaffected) */
+.card .movie-poster {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
 }
 
-/* Gradient Overlay */
+.card.is-loaded .movie-poster {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .card:hover .movie-poster {
+    transform: scale(1.06);
+  }
+}
+
+/* ── Gradient Overlay ── */
 .card-overlay {
   position: absolute;
   top: 0;
@@ -49,51 +123,50 @@
   background: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 0.2) 40%,
-    rgba(0, 0, 0, 0.85) 90%,
-    rgba(0, 0, 0, 0.95) 100%
+    rgba(0, 0, 0, 0.15) 35%,
+    rgba(5, 5, 12, 0.88) 85%,
+    rgba(5, 5, 12, 0.96) 100%
   );
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   opacity: 0;
   transition: opacity 0.4s ease;
-  padding: 1.5rem;
+  padding: 1.25rem;
   z-index: 2;
 }
 
-.card:hover .card-overlay {
+.card:hover .card-overlay,
+.card:focus-within .card-overlay {
   opacity: 1;
 }
 
-/* For mobile devices where hover doesn't work well, keep the overlay slightly visible at the bottom */
-@media (max-width: 768px) {
-  .card-overlay {
-    opacity: 1;
-    background: linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 50%,
-      rgba(0, 0, 0, 0.8) 100%
-    );
-  }
-}
-
-/* Content Details Container */
+/* ── Content Details Container ── */
 .content-wrapper {
-  transform: translateY(20px);
-  transition: transform 0.4s ease;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 0.5rem;
+  transform: translateY(16px);
+  opacity: 0;
+  transition: transform 0.5s var(--ease-out) 0.04s, opacity 0.4s ease 0.04s;
 }
 
-.card:hover .content-wrapper {
+.card:hover .content-wrapper,
+.card:focus-within .content-wrapper {
   transform: translateY(0);
+  opacity: 1;
 }
 
 .movie-title {
+  flex: 0 0 100%;
   color: #fff;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  margin: 0 0 0.5rem 0;
-  line-height: 1.2;
+  margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -101,56 +174,75 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
-/* Ratings & Info */
+/* ── Ratings & Info (glass pills; they wrap onto two rows on narrow cards) ── */
 .movie-info {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
 .vote-average {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  padding: 0.25rem 0.7rem 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .star-image {
-  height: 20px;
+  height: 16px;
   width: auto;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
 }
 
 .rating-text {
   color: #facc15;
-  font-weight: 600;
-  font-size: 0.95rem;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  font-weight: 700;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
-.release-year-container{
+
+.release-year-container {
   display: flex;
-  justify-content: center;
-  margin-bottom: 4px;
+  justify-content: flex-end;
+  margin: 0;
 }
+
+.release-year-container:empty {
+  display: none;
+}
+
 .release-year {
   color: #e2e8f0;
   display: block;
   max-width: max-content;
-  font-size: 0.85rem;
-  font-weight: 500;
-  background: rgba(255, 255, 255, 0.2);
-  padding: 0.2rem 0.6rem;
-  border-radius: 4px;
-  backdrop-filter: blur(4px);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
-/* Button & Link wrapper */
+/* ── Button & Link wrapper ── */
 .action-wrapper {
+  flex: 0 0 100%;
   display: flex;
   justify-content: center;
+  margin-top: 0.15rem;
 }
 
 .details-link {
@@ -159,40 +251,71 @@
 }
 
 .full-details {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.7rem;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: white;
-  border-radius: 8px;
-  font-size: 0.95rem;
+  border-radius: 12px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s var(--ease-out);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.06em;
+}
+
+/* gradient fades in on hover (gradients can't be transitioned directly) */
+.full-details::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
 .full-details:hover {
-  background: #38bdf8;
-  border-color: #38bdf8;
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+  border-color: transparent;
+  box-shadow: 0 6px 20px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.full-details:hover::before {
+  opacity: 1;
 }
 
 .full-details i {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  transition: transform 0.3s var(--ease-out);
 }
 
-/* Favorite Icon Container */
+.full-details:hover i {
+  transform: translateX(2px);
+}
+
+.details-link:focus-visible .full-details,
+.full-details:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ── Favorite Icon Container ── */
 .fav-container {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: 0.85rem;
+  right: 0.85rem;
   width: 38px;
   height: 38px;
   display: flex;
@@ -203,14 +326,20 @@
   color: #fff;
   cursor: pointer;
   z-index: 10;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s var(--ease-spring);
 }
 
 .fav-container i {
   font-size: 1rem;
-  transition: transform 0.3s ease;
+  transform: scale(0.92);
+  transition: transform 0.35s var(--ease-spring);
 }
 
 .fav-container:hover {
@@ -218,21 +347,94 @@
   transform: scale(1.1);
 }
 
+.fav-container:active {
+  transform: scale(0.92);
+}
+
+.fav-container:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 .is-favourite {
   background: #ef4444;
   border-color: #ef4444;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.5);
+}
+
+.is-favourite i {
+  transform: scale(1.1);
 }
 
 .is-favourite:hover {
   background: #dc2626;
 }
 
-/* Light / Dark Modes */
+/* ── Light / Dark Modes ── */
 .dim-light-card {
   background-color: #1e1e2d;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--card-shadow);
 }
 
 .card:not(.dim-light-card) .black-title {
   color: #fff;
+}
+
+/* ── Touch & small screens: no hover, so keep the details visible ── */
+@media (max-width: 768px), (hover: none) {
+  .card-overlay {
+    opacity: 1;
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 45%,
+      rgba(5, 5, 12, 0.88) 100%
+    );
+  }
+
+  .content-wrapper {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .card-overlay { padding: 0.85rem; }
+  .movie-title { font-size: 1rem; }
+  .star-image { height: 14px; }
+  .full-details { padding: 0.6rem; font-size: 0.75rem; }
+  .fav-container { top: 0.65rem; right: 0.65rem; width: 34px; height: 34px; }
+  .fav-container i { font-size: 0.9rem; }
+}
+
+@media (max-width: 480px) {
+  .card { border-radius: 14px; }
+  .card-overlay { padding: 0.7rem; }
+  .content-wrapper { gap: 0.45rem 0.4rem; }
+  .movie-title { font-size: 0.9rem; }
+  .vote-average { padding: 0.2rem 0.55rem 0.2rem 0.5rem; gap: 0.4rem; }
+  .rating-text { font-size: 0.8rem; }
+  .release-year { font-size: 0.7rem; padding: 0.22rem 0.55rem; }
+  .full-details { padding: 0.5rem; font-size: 0.7rem; letter-spacing: 0.04em; }
+}
+
+/* ── Respect reduced-motion preferences ── */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .movie-poster,
+  .content-wrapper,
+  .fav-container,
+  .fav-container i,
+  .full-details,
+  .full-details i {
+    transition: none;
+  }
+
+  .card:hover,
+  .card:hover .movie-poster {
+    transform: none;
+  }
+
+  .card .inner-card-container::before {
+    animation: none;
+  }
 }
