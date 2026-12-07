@@ -11,12 +11,14 @@ export default function Register() {
   const location = useLocation();
   const navigation = useNavigation();
   const isToggled = location.state?.isToggled ?? false;
+  const returnTo = location.state?.returnTo === "/watchList" ? "/watchList" : "/";
   const isSubmitting = navigation.state === "submitting";
   
   return (
     <div className={`login-page ${isToggled ? "dark-theme" : ""}`}>
       <h2 className="login-title">Welcome to movie app!</h2>
       <Form method="post" className={`login-form ${isToggled ? "dark-form" : ""}`}>
+        <input type="hidden" name="returnTo" value={returnTo} />
         <label htmlFor="username">Username:</label>
         <input type="text" id="username" name="username"
           autoComplete="username" minLength={3} maxLength={15} required />
@@ -33,7 +35,7 @@ export default function Register() {
         <button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Registering..." : "Register"}
         </button>
-        <Link className="register-link" to="/login" state={{ isToggled }}>
+        <Link className="register-link" to="/login" state={{ isToggled, returnTo }}>
           Already have an account? Login
         </Link>
         <Link className="go-back" to="/">Go Back</Link>
@@ -47,6 +49,7 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
   const username = String(formData.get("username") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const returnTo = formData.get("returnTo") === "/watchList" ? "/watchList" : "/";
 
   if (!username || !email || !password) {
     return { error: "Please fill all the fields" };
@@ -68,7 +71,7 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
     }
     localStorage.setItem("loggedin", "yes");
     alert("Congrats! you have signed up. Enjoy the full feature now!")
-    return redirect("/");
+    return redirect(returnTo);
   } catch (err) {
     localStorage.removeItem("loggedin");
     const message = isAxiosError(err) ? err.response?.data?.message : undefined;

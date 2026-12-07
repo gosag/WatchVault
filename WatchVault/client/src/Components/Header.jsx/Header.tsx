@@ -137,7 +137,10 @@ const getMoreRecomendations= async()=>{
           }
         </div>
 
-        <Link to={logged ? "/watchList" : "/login"} state={{ isToggled }}>
+        <Link
+          to={logged ? "/watchList" : "/login"}
+          state={{ isToggled, returnTo: "/watchList" }}
+        >
           <button className="search-button watchlist">
             <i className="fa-solid fa-bookmark"></i>
           </button>

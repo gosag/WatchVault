@@ -11,6 +11,7 @@ export default function Login() {
   const location = useLocation();
   const { setWatchList } = useOutletContext<WatchlistContext>();
   const isToggled = location.state?.isToggled || false;
+  const returnTo = location.state?.returnTo === "/watchList" ? "/watchList" : "/";
   const [error, setError] = useState<string | null>(null);
 
   const fetchSavedMovies = async () => {
@@ -66,7 +67,7 @@ export default function Login() {
       }
 
       localStorage.setItem("loggedin","yes")
-      return navigate("/", { state: { isToggled } });
+      return navigate(returnTo, { state: { isToggled } });
     } catch(err) {
       setError("Login failed. Please check your credentials.");
     }
@@ -101,7 +102,7 @@ export default function Login() {
         {error && <p role="alert" style={{ color: "red" }}>{error}</p>}
         <button type="submit">Login</button>
         <Link className="register-link" to="/register"
-        state={{isToggled:isToggled}}
+        state={{ isToggled, returnTo }}
         >
           Don't have an account? Create one
         </Link>
