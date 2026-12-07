@@ -1,4 +1,10 @@
 import User from "../models/User.js";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+const  accessTokenSecret = process.env.SECRET_KEY;
+const accessTokenFunction = (user) => {
+   return jwt.sign({userId:user.id}, accessTokenSecret, {expiresIn:"30d"})
+}
 export const registerUser = async (req, res, next ) => {
   const { username, email, password } = req.body;
   try{
@@ -13,10 +19,12 @@ export const registerUser = async (req, res, next ) => {
     if(emailExists){
         return res.status(400).json({ message: "Email already exists" });
     }
-     const newUser = new User({ username, email, password });
+    const hashedPassword = await bcrypt.hash(password, 10);
+     const newUser = new User({ username, email, password: hashedPassword });
      await newUser.save();
+     const accessT= accessTokenFunction(newUser)
      if(newUser){
-        res.status(201).json({ message: "User registered successfully" });
+        res.status(201).json({ message: "User registered successfully", user:newUser, accessToken:accessT });
      }else{
         res.status(400).json({ message: "User registration failed" });
      }
@@ -34,10 +42,12 @@ export const loginUser = async (req, res, next) => {
      if(!user){
         return res.status(404).json({ message: "User not found" });
      }
-     if(user.password !== password){
+     const isPasswordValid = await bcrypt.compare(password, user.password);
+     if(!isPasswordValid){
         return res.status(401).json({ message: "Invalid password" });
      }
-     res.status(200).json({ message: "Login successful" });
+     const accessToken= accessTokenFunction(user);
+     res.status(200).json({ message: "Login successful", user, accessToken});
   }catch(err){
     next(err);
   }
