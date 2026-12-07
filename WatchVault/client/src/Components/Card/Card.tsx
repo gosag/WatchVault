@@ -22,6 +22,11 @@ type CardProps={
   },
   isToggled:boolean
 }
+
+const savePendingMovie = (movie: CardProps["tryMovie"]) => {
+  localStorage.setItem("pendingMovie", JSON.stringify(movie));
+};
+
 const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
   const [ratingValue, setRatingValue] = useState("rating-0.png");
   const navigate = useNavigate();

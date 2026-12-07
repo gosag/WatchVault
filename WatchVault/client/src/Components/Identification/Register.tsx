@@ -53,7 +53,7 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
   }
 
   try {
-    await api.post("/auth/register", { username, email, password });
+    await api.post("/auth/register", submission);
     return redirect("/");
   } catch (err) {
     const message = isAxiosError(err) ? err.response?.data?.message : undefined;
