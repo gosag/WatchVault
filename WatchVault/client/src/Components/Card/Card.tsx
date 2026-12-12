@@ -1,8 +1,9 @@
 import "./Card.css";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../../service/axios.js";
 import type { WatchlistMovie } from "../../utils/pendingMovie.js";
+import { useLazyImage } from "../../hooks/useLazyImage.js";
 type CardProps={
   watchList: WatchlistMovie[],
   setWatchList: React.Dispatch<React.SetStateAction<WatchlistMovie[]>>,
@@ -22,14 +23,17 @@ const savePendingMovie = async (movie: CardProps["tryMovie"]) => {
 
 const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
   const [ratingValue, setRatingValue] = useState("rating-0.png");
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const imgRef = useRef<HTMLImageElement>(null);
   const navigate = useNavigate();
-
-  // covers images that were already cached/complete before React attached onLoad
-  useEffect(() => {
-    if (imgRef.current?.complete) setImgLoaded(true);
-  }, []);
+  const imageUrl = tryMovie.poster_path
+    ? `https://image.tmdb.org/t/p/w500${tryMovie.poster_path}`
+    : "https://via.placeholder.com/500x750?text=No+Image";
+  const {
+    imgRef,
+    imageSrc,
+    isLoaded: imgLoaded,
+    handleLoad,
+    handleError,
+  } = useLazyImage(imageUrl);
   useEffect(() => {
     const vote = tryMovie.vote_average;
     if (vote < 1) setRatingValue("rating-0.png");
@@ -71,9 +75,6 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
       }
     }
   }}
-const imageUrl = tryMovie.poster_path
-    ? `https://image.tmdb.org/t/p/w500${tryMovie.poster_path}`
-    : "https://via.placeholder.com/500x750?text=No+Image";
   return (
     <div className={`card ${isToggled ? "dim-light-card" : ""} ${imgLoaded ? "is-loaded" : ""}`}>
       <div className="inner-card-container">
@@ -101,11 +102,10 @@ const imageUrl = tryMovie.poster_path
         <img
           ref={imgRef}
           className="movie-poster"
-          loading="lazy"
-          src={imageUrl}
+          src={imageSrc ?? undefined}
           alt={tryMovie.title}
-          onLoad={() => setImgLoaded(true)}
-          onError={() => setImgLoaded(true)}
+          onLoad={handleLoad}
+          onError={handleError}
         />
 
         {/* Content Overlay */}

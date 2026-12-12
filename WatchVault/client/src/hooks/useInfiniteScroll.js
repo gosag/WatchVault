@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Custom hook for infinite scroll functionality
@@ -9,39 +9,71 @@ import { useEffect, useRef, useCallback } from 'react';
  */
 export const useInfiniteScroll = (loadMore, hasMore, isLoading, options = {}) => {
   const {
-    threshold = 0.1, // Trigger when 10% of sentinel is visible
-    rootMargin = '100px', // Start loading 100px before reaching the sentinel
+    root = null,
+    threshold = 0.1,
+    rootMargin = '100px',
   } = options;
 
   const sentinelRef = useRef(null);
-
-  const handleObserver = useCallback(
-    (entries) => {
-      const [target] = entries;
-      if (target.isIntersecting && hasMore && !isLoading) {
-        loadMore();
-      }
-    },
-    [hasMore, isLoading, loadMore]
-  );
+  const loadMoreRef = useRef(loadMore);
+  const stateRef = useRef({ hasMore, isLoading });
+  const requestPendingRef = useRef(false);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(handleObserver, {
-      threshold,
-      rootMargin,
-    });
+    loadMoreRef.current = loadMore;
+    stateRef.current = { hasMore, isLoading };
 
-    const currentSentinel = sentinelRef.current;
-    if (currentSentinel) {
-      observer.observe(currentSentinel);
+    if (!isLoading) {
+      requestPendingRef.current = false;
     }
+  }, [loadMore, hasMore, isLoading]);
 
-    return () => {
-      if (currentSentinel) {
-        observer.unobserve(currentSentinel);
+  useEffect(() => {
+    const currentSentinel = sentinelRef.current;
+    if (!currentSentinel) return undefined;
+
+    const tryLoadMore = () => {
+      const { hasMore: hasMoreRef, isLoading: isLoadingRef } = stateRef.current;
+      if (!hasMoreRef || isLoadingRef || requestPendingRef.current) return;
+
+      requestPendingRef.current = true;
+      try {
+        loadMoreRef.current();
+      } catch (error) {
+        requestPendingRef.current = false;
+        throw error;
       }
     };
-  }, [handleObserver, threshold, rootMargin]);
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry?.isIntersecting) tryLoadMore();
+      }, { root, threshold, rootMargin });
+
+      observer.observe(currentSentinel);
+      return () => observer.disconnect();
+    }
+
+    const scrollTarget = root ?? window;
+    const checkPosition = () => {
+      const viewportBottom = root
+        ? root.getBoundingClientRect().bottom
+        : window.innerHeight;
+      const margin = Number.parseFloat(rootMargin) || 0;
+      if (currentSentinel.getBoundingClientRect().top <= viewportBottom + margin) {
+        tryLoadMore();
+      }
+    };
+
+    scrollTarget.addEventListener('scroll', checkPosition, { passive: true });
+    window.addEventListener('resize', checkPosition);
+    checkPosition();
+
+    return () => {
+      scrollTarget.removeEventListener('scroll', checkPosition);
+      window.removeEventListener('resize', checkPosition);
+    };
+  }, [root, threshold, rootMargin]);
 
   return sentinelRef;
 };

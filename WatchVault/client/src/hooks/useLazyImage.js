@@ -6,42 +6,61 @@ import { useState, useEffect, useRef } from 'react';
  * @param {Object} options - Intersection Observer options
  */
 export const useLazyImage = (src, options = {}) => {
-  const [imageSrc, setImageSrc] = useState(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const {
+    root = null,
+    rootMargin = '50px',
+    threshold = 0,
+  } = options;
+  const [visibleSrc, setVisibleSrc] = useState(null);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const [failedSrc, setFailedSrc] = useState(null);
   const imgRef = useRef(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setImageSrc(src);
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        rootMargin: '50px', // Start loading 50px before image enters viewport
-        ...options,
-      }
-    );
-
     const currentImg = imgRef.current;
-    if (currentImg) {
-      observer.observe(currentImg);
+    if (!currentImg || !src) {
+      return undefined;
     }
 
+    if (typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setVisibleSrc(src);
+          observer.unobserve(entry.target);
+        }
+      },
+      { root, rootMargin, threshold }
+    );
+
+    observer.observe(currentImg);
     return () => {
-      if (currentImg) {
-        observer.unobserve(currentImg);
-      }
+      observer.disconnect();
     };
-  }, [src, options]);
+  }, [src, root, rootMargin, threshold]);
 
   const handleLoad = () => {
-    setIsLoaded(true);
+    if (src) setLoadedSrc(src);
+  };
+  const handleError = () => {
+    if (src) {
+      setFailedSrc(src);
+      setLoadedSrc(src);
+    }
   };
 
-  return { imgRef, imageSrc, isLoaded, handleLoad };
+  return {
+    imgRef,
+    imageSrc: visibleSrc === src || typeof IntersectionObserver === 'undefined'
+      ? src
+      : null,
+    isLoaded: Boolean(src) && loadedSrc === src,
+    hasError: Boolean(src) && failedSrc === src,
+    handleLoad,
+    handleError,
+  };
 };
 
