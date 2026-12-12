@@ -5,6 +5,7 @@ services:
       - "5173:80"
     depends_on:
       - server
+
   server:
     build: ./server
     ports:
@@ -12,12 +13,23 @@ services:
     environment:
       - MONGO_URI=mongodb://database:27017/watchvault
     depends_on:
-      - database
+      database:
+        condition: service_healthy
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+
   database:
-    image: mongo:8
+    image: mongo:7
     ports:
-      - "21017:27017"
+      - "27017:27017"      # optional: only for Compass/host access
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   mongo_data:
