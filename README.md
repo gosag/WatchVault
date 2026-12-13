@@ -13,13 +13,13 @@ WatchVault is a movie discovery app for browsing currently playing films, keepin
 
 ## Screenshots
 
-| Home | Search |
+| Home | AI recommendation |
 | --- | --- |
-| ![WatchVault home screen](./client/AppScrenshoots/Home.png) | ![WatchVault search](./client/AppScrenshoots/Search.png) |
+| ![WatchVault home screen](./WatchVault/client/AppScrenshoots/Home.png) | ![WatchVault AI Recommendation ](./WatchVault/client/AppScrenshoots/AiRecommendation.png) |
 
 | Movie details | Mobile |
 | --- | --- |
-| ![Movie details](./client/AppScrenshoots/Details.png) | ![WatchVault on mobile](./client/AppScrenshoots/Mobile.jpg) |
+| ![WatchVault Details](./WatchVault/client/AppScrenshoots/Details.png) | ![WatchVault on mobile](./WatchVault/client/AppScrenshoots/Mobile.jpeg) |
 
 ## Contents
 
