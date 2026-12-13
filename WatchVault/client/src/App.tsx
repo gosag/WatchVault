@@ -28,7 +28,7 @@ type NowPlayingResponse = {
   results: Movie[]
 }
 
-const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY as string | undefined
+const TMDB_API_KEY = import.meta.env.TMDB_API_KEY as string | undefined
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3001'
 
 const PAGE_SIZE = 20 // TMDB returns 20 results per page
