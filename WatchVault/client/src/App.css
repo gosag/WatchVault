@@ -1,157 +1,347 @@
- *{
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Figtree:wght@400..700&display=swap');
+
+/* ==========================================================================
+   Reset
+   ========================================================================== */
+* {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   width: 100%;
   overflow-x: hidden;
 }
 
-.bigger-container{
-    
-     min-height:100vh;
-     width:100%;
-     margin-top:0px;
-     background: linear-gradient(135deg, #fdfbff 0%, #f3e8ff 40%, #ffe7f4 100%);
-     padding-bottom: 10px;
-    padding-top: 40px;
-  }
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   Theme tokens
+   Light = lavender house lights up. Dim = the theater with the lights down.
+   The `.dim-light` class name is unchanged, so Card/Header selectors keep working.
+   ========================================================================== */
+.bigger-container {
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+
+  --bg-base: #f6f2fd;
+  --glow-a: rgba(255, 255, 255, 0.95);
+  --glow-b: rgba(255, 79, 147, 0.12);
+  --beam: rgba(255, 79, 147, 0.2);
+  --text: #1c1630;
+  --text-muted: #625a79;
+  --line: rgba(28, 22, 48, 0.14);
+  --surface: rgba(255, 255, 255, 0.55);
+  --accent: #6d4aff;
+  --on-accent: #ffffff;
+
+  /* Layout – one set of values drives the hero, grid and states */
+  --page-top: 40px; /* space reserved for your Header; tweak to taste */
+  --maxw: 1600px;
+  --cols: 2;
+  --gutter: 0.75rem;
+  --gap: 0.75rem;
+}
+
+.bigger-container.dim-light {
+  --bg-base: #1a0f12;
+  --glow-a: rgba(255, 190, 140, 0.1);
+  --glow-b: rgba(255, 90, 130, 0.1);
+  --beam: rgba(255, 208, 160, 0.18);
+  --text: #f6edef;
+  --text-muted: #b4a3a8;
+  --line: rgba(255, 255, 255, 0.14);
+  --surface: rgba(255, 255, 255, 0.04);
+  --accent: #ff7a9c;
+  --on-accent: #2a0f17;
+}
+
+@media (min-width: 480px) {
+  .bigger-container { --gutter: 1rem; --gap: 1rem; }
+}
+@media (min-width: 600px) {
+  .bigger-container { --cols: 3; --gutter: 1.25rem; --gap: 1.25rem; }
+}
+@media (min-width: 768px) {
+  .bigger-container { --cols: 4; --gutter: 1.5rem; --gap: 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .bigger-container { --cols: 5; --gutter: 2rem; --gap: 1.5rem; }
+}
+@media (min-width: 1280px) {
+  .bigger-container { --cols: 6; --gap: 2rem; }
+}
+
+/* ==========================================================================
+   Page shell
+   ========================================================================== */
+.bigger-container {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  padding-top: var(--page-top);
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+  background-color: var(--bg-base);
+  font-family: var(--font-body);
+  transition: background-color 0.35s ease;
+}
+
+/* Soft ambient light, pinned to the viewport so it doesn't scroll with the grid */
+.bigger-container::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(64rem 34rem at 8% -6%, var(--glow-a), transparent 62%),
+    radial-gradient(56rem 38rem at 100% 8%, var(--glow-b), transparent 60%);
+}
+
+/* ==========================================================================
+   Hero – the one memorable moment: a projector beam falling across the title
+   ========================================================================== */
+.hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: clamp(1.75rem, 5vw, 3.5rem) var(--gutter) 0.5rem;
+  color: var(--text);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: -4rem;
+  left: 0;
+  right: 0;
+  height: 22rem;
+  background: conic-gradient(
+    from 84deg at 0% 0%,
+    transparent 0deg,
+    var(--beam) 16deg,
+    transparent 38deg
+  );
+  -webkit-mask-image: linear-gradient(to right, #000 15%, transparent 80%);
+  mask-image: linear-gradient(to right, #000 15%, transparent 80%);
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-variation-settings: 'opsz' 96;
+  font-weight: 800;
+  font-size: clamp(3rem, 1.5rem + 8vw, 6.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+
+.hero-sub {
+  margin-top: 0.9rem;
+  max-width: 34rem;
+  font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Movie grid
+   ========================================================================== */
+.content {
+  width: 100%;
+}
+
 .box-wrapper {
   display: grid;
-  /* Default: 2 columns for mobile (mobile-first approach) */
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  padding: 0.75rem;
-  max-width: 100%;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: var(--gap, 0.75rem);
+  padding: var(--gutter, 0.75rem);
+  width: 100%;
+  max-width: var(--maxw, 1600px);
   margin: 0 auto;
+  list-style: none;
 }
 
-/* Responsive Grid Layout */
-/* Small phones (480px - 599px) - 2 columns with better spacing */
-@media (min-width: 480px) {
-  .box-wrapper {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-    padding: 1rem;
-  }
+.movie-slot {
+  display: grid;
+  min-width: 0;
+  list-style: none;
 }
 
-/* Tablets portrait (600px - 767px) - 3 columns */
-@media (min-width: 600px) {
-  .box-wrapper {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
-    padding: 1.25rem;
-  }
+/* One-time reveal on first load only. Pages added by scrolling simply appear. */
+.movie-slot.is-intro {
+  animation: intro 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 11) * 30ms);
 }
 
-/* Tablets landscape / Small desktop (768px - 1023px) - 4 columns */
-@media (min-width: 768px) {
-  .box-wrapper {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.5rem;
-    padding: 1.5rem;
-  }
+@keyframes intro {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
 }
 
-/* Desktop (1024px - 1279px) - 5 columns */
-@media (min-width: 1024px) {
-  .box-wrapper {
-    grid-template-columns: repeat(5, 1fr);
-    gap: 1.5rem;
-    padding: 2rem;
-  }
+.sentinel {
+  height: 20px;
+  width: 100%;
 }
 
-/* Large desktop (1280px+) - 6 columns */
-@media (min-width: 1280px) {
-  .box-wrapper {
-    grid-template-columns: repeat(6, 1fr);
-    gap: 2rem;
-    padding: 2rem;
-  }
-}
-.dim-light{
-  background: linear-gradient(135deg, #1b0f11, #2a181b);
-
-} 
-.page-change-buttons {
+/* Skeleton shell (inherits Card's `.card` styling so the swap doesn't jump) */
+.skeleton-container {
+  padding: 20px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  margin: 2.5rem 0;
-  flex-wrap: wrap;
-  margin-bottom: 0;
+  gap: 0.6rem;
 }
 
-.page-change-buttons button {
-  padding: 0.55rem 1rem;
+/* ==========================================================================
+   Status blocks: error, empty, end of list
+   ========================================================================== */
+.status {
+  width: min(100% - 2 * var(--gutter), 30rem);
+  margin: 2.5rem auto 0;
+  padding: 1.75rem 1.5rem;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.status-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.status-text {
+  margin: 0.5rem 0 1.25rem;
   font-size: 0.95rem;
-  font-weight: 500;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-
-  color: #e5e7eb;
-  background: linear-gradient(145deg, #020617, #020617);
-  box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,0.06),
-    0 4px 12px rgba(0,0,0,0.6);
-
-  transition: all 0.25s ease;
+  line-height: 1.55;
+  color: var(--text-muted);
 }
 
-.page-change-buttons button:hover {
-  transform: translateY(-2px);
-  background: linear-gradient(145deg, #020617, #0f172a);
-  box-shadow:
-    inset 0 0 0 1px rgba(56,189,248,0.3),
-    0 6px 18px rgba(0,0,0,0.8);
-}
-
-.page-change-buttons button:active {
-  transform: scale(0.96);
-}
-
-
-.page-change-buttons button:nth-child(3) {
-  cursor: default;
-  pointer-events: none;
-  color: #38bdf8;
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px; /* comfortable touch target */
+  padding: 0 1.4rem;
+  font: inherit;
+  font-size: 0.95rem;
   font-weight: 600;
-  background: linear-gradient(135deg, #0f172a, #020617);
-  box-shadow:
-    inset 0 0 0 1px rgba(56,189,248,0.6),
-    0 0 20px rgba(56,189,248,0.25);
-}
-.skeleton-container{
-  padding:20px
-}
-.go-top{
-  position:fixed;
-  top:90%;
-  z-index: 2;
-  width:50px;
-  right:10px;
-  padding:10px 15px;
-  color:#fff;
-  border-radius:8px;
-  text-decoration:none;
-  font-weight:600;
-  box-shadow: 
-    0 4px 14px rgba(99, 102, 241, 0.4);
-  transition: all 0.3s ease;
+  border-radius: 12px;
+  border: 1px solid transparent;
   cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
-.go-top:hover{
-  transform:scale(1.1);
-  box-shadow: 
-    0 6px 20px rgba(99, 102, 241, 0.5),
-    0 0 30px rgba(99, 102, 241, 0.3);
+
+.btn:active {
+  transform: scale(0.97);
 }
-.go-top:active{
-  transform:scale(1);
+
+.btn-primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-ghost {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
+}
+
+/* ==========================================================================
+   Back to top
+   ========================================================================== */
+.go-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 1rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+
+  /* hidden state – `visibility` also removes it from the tab order */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+}
+
+.go-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.go-top.is-visible:hover {
+  transform: translateY(-3px);
+}
+
+.go-top.is-visible:active {
+  transform: scale(0.94);
+}
+
+/* ==========================================================================
+   Accessibility
+   ========================================================================== */
+.btn:focus-visible,
+.go-top:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-slot.is-intro {
+    animation: none;
+  }
+  .btn,
+  .go-top,
+  .bigger-container {
+    transition: none;
+  }
 }
