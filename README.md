@@ -1,42 +1,250 @@
-# 🎬 Movie App
-📁 Source code is inside the `watchVault/` folder.
-A responsive Full stack movie application that allows users to discover popular movies, get AI reccomedation, search for titles, and view detailed movie information.  
-This project focuses on building a clean UI, working with external APIs, and improving frontend development skills.
+# WatchVault
 
-🔗 **Live:** https://watchvault.gosagirma.me
+> Discover what's playing, build your personal watchlist, and let AI pick your next movie.
 
----
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-## ✨ Features
+WatchVault is a movie discovery app for browsing currently playing films, keeping a personal watchlist, and getting AI-powered recommendations based on your taste in movies.
 
-- Browse popular and trending movies
-- Get AI  Movie recommendation based on the movies you liked 
-- Search movies by title
-- View movie details (overview, rating, release date, poster)
-- Responsive design for mobile and desktop
-- Fast and smooth user experience
+## Screenshots
 
----
+| Home | Search |
+| --- | --- |
+| ![WatchVault home screen](./client/AppScrenshoots/Home.png) | ![WatchVault search](./client/AppScrenshoots/Search.png) |
 
-## 🛠️ Tech Stack
+| Movie details | Mobile |
+| --- | --- |
+| ![Movie details](./client/AppScrenshoots/Details.png) | ![WatchVault on mobile](./client/AppScrenshoots/Mobile.jpg) |
 
-- **React**
-- **JavaScript (ES6+)**
-- **CSS**
-- **Express**
-- **Gemini**
-- **Movie Database API (TMDB)**
-- **Vercel and Render** (Deployment)
+## Contents
 
----
-## 📸 Screenshots
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Quick start with Docker](#quick-start-with-docker)
+- [Run locally without Docker](#run-locally-without-docker)
+- [Environment variables](#environment-variables)
+- [API overview](#api-overview)
+- [Project structure](#project-structure)
+- [Troubleshooting](#troubleshooting)
+- [Security and deployment notes](#security-and-deployment-notes)
 
-| Home Page | Movie Details |
-|----------|---------------|
-| ![](./movie-app/AppScrenshoots/Home.png) | ![](./movie-app/AppScrenshoots/Details.png) |
+## Features
 
-| Search | Mobile View |
-|--------|-------------|
-| ![](./movie-app/AppScrenshoots/Search.png) | ![](./movie-app/AppScrenshoots/Mobile.jpg) |
+- Browse currently playing movies with infinite scroll
+- Search the movies currently loaded in the app
+- View movie details, including ratings, release dates, and descriptions
+- Create an account and sign in
+- Save movies to a personal watchlist
+- Get movie recommendations powered by Google Gemini
+- Switch between light and dark themes
 
+## Tech stack
 
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | Node.js, Express |
+| Database | MongoDB with Mongoose (stores users and watchlists) |
+| Movie data | [The Movie Database (TMDB)](https://www.themoviedb.org/) |
+| AI recommendations | Google Gemini |
+| Containers | Docker and Docker Compose |
+
+## Quick start with Docker
+
+Docker Compose builds the frontend and backend images, then starts the frontend, API, and MongoDB containers together. This is the recommended way to run the full app.
+
+**Prerequisites:** [Docker](https://docs.docker.com/get-docker/) with Docker Compose v2 (the `docker compose` command).
+
+### 1. Add your credentials
+
+Registration and login need a `SECRET_KEY` to issue authentication tokens, and AI recommendations need a Gemini API key. Without them the app still starts, but sign-in and recommendations will not work.
+
+Create a `.env` file next to `docker-compose.yaml`:
+
+```env
+SECRET_KEY=replace-with-a-long-random-secret
+GEMINI_API_KEY=your-gemini-api-key
+```
+
+> [!TIP]
+> Generate a strong secret with `openssl rand -hex 32`.
+
+`GEMINI_API_KEY2` and `GEMINI_API_KEY3` can also be set if you use additional keys. Keep this file private and never commit it.
+
+### 2. Pass the credentials to the backend
+
+The Compose file already gives the backend its MongoDB connection string. Add the new entries to the `server` service's `environment` section in `docker-compose.yaml`:
+
+```yaml
+services:
+  server:
+    environment:
+      # ...keep the existing entries (such as the MongoDB connection string)
+      - SECRET_KEY=${SECRET_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_API_KEY2=${GEMINI_API_KEY2:-}
+      - GEMINI_API_KEY3=${GEMINI_API_KEY3:-}
+```
+
+### 3. Build and start
+
+Run this from the directory containing `docker-compose.yaml`:
+
+```bash
+docker compose up --build
+```
+
+To run in the background instead, add `-d`:
+
+```bash
+docker compose up --build -d
+```
+
+### 4. Open the app
+
+| Service | URL |
+| --- | --- |
+| Frontend | <http://localhost:5173> |
+| Backend API | <http://localhost:5000> |
+| Health check | <http://localhost:5000/health> |
+| MongoDB | `localhost:27018` on your machine (mapped to `27017` inside the container) |
+
+### Useful commands
+
+| Task | Command |
+| --- | --- |
+| Build images without starting | `docker compose build` |
+| Start in the background | `docker compose up --build -d` |
+| Check service status | `docker compose ps` |
+| Follow logs | `docker compose logs -f` |
+| Stop containers (keeps data) | `docker compose down` |
+| Stop containers **and delete data** | `docker compose down -v` |
+
+> [!WARNING]
+> MongoDB data is stored in the `mongo_data` Docker volume and survives `docker compose down`. Running `docker compose down -v` **permanently deletes** the database, including all accounts and watchlists.
+
+### Building images individually
+
+From the repository root:
+
+```bash
+docker build -t watchvault-frontend ./client
+docker build -t watchvault-server ./server
+```
+
+Individual images do not include MongoDB or connect the services, so use Compose to run the complete app.
+
+## Run locally without Docker
+
+### Requirements
+
+- Node.js 22 or later
+- MongoDB (local install or the Compose `database` service)
+- A Gemini API key (only needed for AI recommendations)
+
+### 1. Start MongoDB
+
+Start a local MongoDB instance, or run only the database from Docker Compose:
+
+```bash
+docker compose up -d database
+```
+
+> [!NOTE]
+> The Compose database is published on port **27018**, not 27017. If you use it, set `MONGO_URI` to `mongodb://localhost:27018/watchvault`.
+
+### 2. Configure and start the backend
+
+Create a `.env` file in the `server` directory:
+
+```env
+MONGO_URI=mongodb://localhost:27017/watchvault
+SECRET_KEY=replace-with-a-long-random-secret
+GEMINI_API_KEY=your-gemini-api-key
+```
+
+`GEMINI_API_KEY` is optional unless you want AI recommendations. `GEMINI_API_KEY2` and `GEMINI_API_KEY3` are optional additional keys.
+
+Install dependencies and start the API:
+
+```bash
+cd server
+npm ci
+npm run dev
+```
+
+The API runs on <http://localhost:5000>.
+
+### 3. Start the frontend
+
+In a second terminal:
+
+```bash
+cd client
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints in the terminal, typically <http://localhost:5173>. The frontend uses `http://localhost:5000` as its default API URL. To use a different backend, set `VITE_API_URL` when building the frontend.
+
+## Environment variables
+
+| Variable | Used by | Required | Description |
+| --- | --- | --- | --- |
+| `MONGO_URI` | Server | Yes (local runs; Compose supplies it) | MongoDB connection string |
+| `SECRET_KEY` | Server | Yes, for sign-in | Secret used to sign authentication tokens |
+| `GEMINI_API_KEY` | Server | No | Enables AI recommendations |
+| `GEMINI_API_KEY2`, `GEMINI_API_KEY3` | Server | No | Additional Gemini keys |
+| `VITE_API_URL` | Client | No | Backend URL; defaults to `http://localhost:5000`. Set at build time |
+
+## API overview
+
+| Method | Endpoint | Purpose | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Register an account | Public |
+| `POST` | `/api/auth/login` | Sign in | Public |
+| `GET` | `/api/movies/get` | Get the signed-in user's watchlist | Bearer token |
+| `POST` | `/api/movies/add` | Add a movie to the watchlist | Bearer token |
+| `DELETE` | `/api/movies/delete/:id` | Remove a movie from the watchlist | Bearer token |
+| `POST` | `/api/ai/recommend` | Get AI movie recommendations | n/a |
+| `POST` | `/api/ai/recommend/more` | Request more recommendations | n/a |
+| `GET` | `/health` | Check API health | Public |
+
+Authenticated requests send the token in the `Authorization` header:
+
+```http
+Authorization: Bearer <access-token>
+```
+
+The frontend stores the access token after sign-in and attaches it to authenticated requests automatically.
+
+## Project structure
+
+```text
+.
+├── client/               # React + TypeScript + Vite frontend
+├── server/               # Node.js + Express API
+└── docker-compose.yaml   # Frontend, API, and MongoDB services
+```
+
+## Troubleshooting
+
+| Problem | Likely cause and fix |
+| --- | --- |
+| Registration or login fails | `SECRET_KEY` is missing, or it was not added to the `server` service's `environment` in `docker-compose.yaml`. |
+| AI recommendations are unavailable | No Gemini key is set. Add `GEMINI_API_KEY` and restart the backend. |
+| "Port already in use" | Another process is using 5173, 5000, or 27018. Stop it, or change the left-hand side of the port mapping in `docker-compose.yaml`. |
+| Frontend cannot reach the API | Check that the backend is running (`/health`), then verify `VITE_API_URL` and the backend CORS settings. |
+| Accounts or watchlists disappeared | The `mongo_data` volume was removed, usually by `docker compose down -v`. |
+
+## Security and deployment notes
+
+- The home feed requests movie data directly from TMDB, so any API key in frontend code is visible to users. Use a key intended for client-side use and review TMDB's terms before deploying.
+- Gemini requests go through the backend, so Gemini keys stay on the server and are never sent to the browser.
+- Keep secrets such as `SECRET_KEY` and Gemini API keys out of source control, and make sure `.env` files are listed in `.gitignore`.
+- For a public deployment, configure the frontend API URL and the backend CORS settings for your deployment domains.
