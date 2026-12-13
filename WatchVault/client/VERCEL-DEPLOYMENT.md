@@ -24,7 +24,7 @@ All Netlify-specific files have been removed and the project is configured for V
 4. **Import your repository**: `gosag/movie-project`
 5. **Configure Project**:
    - Framework Preset: **Vite**
-   - Root Directory: `./` (default)
+   - Root Directory: `WatchVault/client`
    - Build Command: `npm run build` (auto-detected)
    - Output Directory: `dist` (auto-detected)
    - Install Command: `npm install` (auto-detected)
@@ -107,10 +107,11 @@ This ensures React Router works correctly on Vercel.
 
 ## Environment Variables (if needed)
 
-If you need to add environment variables later:
-1. Go to Vercel Dashboard → Your Project → Settings → Environment Variables
-2. Add variables (e.g., API keys)
-3. Redeploy
+The TMDB API key must stay on the backend; do not add it as a `VITE_` variable.
+
+1. Configure `TMDB_API_KEY` in the environment settings of the server host.
+2. Configure `VITE_API_URL` in Vercel to the deployed server's base URL.
+3. Redeploy both the server and frontend after changing their environment variables.
 
 ## Continuous Deployment
 

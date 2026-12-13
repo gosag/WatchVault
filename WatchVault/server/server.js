@@ -6,6 +6,7 @@ import cors from 'cors';
 import connectDB from './config/db.js';
 import AuthRouter from './routes/auth.js';
 import moviesRouter from './routes/moviesRoutes.js';
+import tmdbRouter from './routes/tmdb.js';
 connectDB();
 const corsOptions = {
   origin: ["https://watchvault.gosagirma.me",'http://localhost:5173'],
@@ -23,6 +24,7 @@ app.get('/', (req, res) => {
 });
 app.use('/api/ai', routes);
 app.use('/api/movies', moviesRouter);
+app.use('/api/tmdb', tmdbRouter);
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });

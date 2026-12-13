@@ -28,8 +28,7 @@ type NowPlayingResponse = {
   results: Movie[]
 }
 
-const TMDB_API_KEY = import.meta.env.TMDB_API_KEY as string | undefined
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3001'
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:5000'
 
 const PAGE_SIZE = 20 // TMDB returns 20 results per page
 const INITIAL_SKELETONS = 18
@@ -41,21 +40,15 @@ const BACK_TO_TOP_AFTER_VIEWPORTS = 2
 /* -------------------------------------------------------------------------- */
 
 async function fetchNowPlaying(page: number, signal?: AbortSignal): Promise<NowPlayingResponse> {
-  if (!TMDB_API_KEY) {
-    throw new Error('The TMDB API key is missing. Add VITE_TMDB_API_KEY to your .env file, then restart the dev server.')
-  }
-  const res = await fetch(
-    `https://api.themoviedb.org/3/movie/now_playing?api_key=${TMDB_API_KEY}&page=${page}`,
-    signal ? { signal } : undefined
-  )
-  if (!res.ok) throw new Error(`The movie database responded with status ${res.status}.`)
+  const res = await fetch(`${API_BASE}/api/tmdb/now-playing?page=${page}`, signal ? { signal } : undefined)
+  if (!res.ok) throw new Error(`The movie service responded with status ${res.status}.`)
   return res.json()
 }
 
 const isAbortError = (err: unknown) => err instanceof DOMException && err.name === 'AbortError'
 
 function toErrorMessage(err: unknown) {
-  if (err instanceof TypeError) return "Can't reach the movie database. Check your connection and try again."
+  if (err instanceof TypeError) return "Can't reach the movie server. Check your connection and try again."
   if (err instanceof Error) return err.message
   return 'Something went wrong. Try again in a moment.'
 }
