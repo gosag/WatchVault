@@ -23,6 +23,7 @@ WatchVault is a movie discovery app for browsing currently playing films, keepin
 
 ## Contents
 
+- [Getting started](#getting-started)
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Quick start with Docker](#quick-start-with-docker)
@@ -32,6 +33,17 @@ WatchVault is a movie discovery app for browsing currently playing films, keepin
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
 - [Security and deployment notes](#security-and-deployment-notes)
+
+## Getting started
+
+Clone the repository and enter its root directory:
+
+```bash
+git clone https://github.com/gosag/WatchVault.git
+cd WatchVault
+```
+
+The app and `docker-compose.yaml` are in the nested `WatchVault/` directory. Follow the setup instructions below from the repository root unless a step says otherwise; run Docker Compose commands from `WatchVault/`.
 
 ## Features
 
