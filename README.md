@@ -9,7 +9,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-WatchVault is a movie discovery app for browsing currently playing films, keeping a personal watchlist, and getting AI-powered recommendations based on your taste in movies.
+WatchVault is a movie discovery app for browsing currently playing films, keeping a personal watchlist, and getting AI-powered recommendations based on the movies in your watchlist.
 
 ## Screenshots
 
@@ -40,7 +40,7 @@ WatchVault is a movie discovery app for browsing currently playing films, keepin
 - View movie details, including ratings, release dates, and descriptions
 - Create an account and sign in
 - Save movies to a personal watchlist
-- Get movie recommendations powered by Google Gemini
+- Get movie recommendations generated from your watchlist with Google Gemini
 - Switch between light and dark themes
 
 ## Tech stack
@@ -62,13 +62,14 @@ Docker Compose builds the frontend and backend images, then starts the frontend,
 
 ### 1. Add your credentials
 
-Registration and login need a `SECRET_KEY` to issue authentication tokens, and AI recommendations need a Gemini API key. Without them the app still starts, but sign-in and recommendations will not work.
+The app can start without these values, but sign-in needs `SECRET_KEY`, and AI recommendations need a Gemini API key. The frontend also needs `VITE_API_URL` for AI requests.
 
 Create a `.env` file next to `docker-compose.yaml`:
 
 ```env
 SECRET_KEY=replace-with-a-long-random-secret
 GEMINI_API_KEY=your-gemini-api-key
+VITE_API_URL=http://localhost:5000
 ```
 
 > [!TIP]
@@ -76,24 +77,29 @@ GEMINI_API_KEY=your-gemini-api-key
 
 `GEMINI_API_KEY2` and `GEMINI_API_KEY3` can also be set if you use additional keys. Keep this file private and never commit it.
 
-### 2. Pass the credentials to the backend
+### 2. Configure the frontend and backend
 
-The Compose file already gives the backend its MongoDB connection string. Add the new entries to the `server` service's `environment` section in `docker-compose.yaml`:
+Run the following commands from the `WatchVault` directory, where `docker-compose.yaml` is located. In `docker-compose.yaml`, replace the frontend's `build: ./client` with the `build` block below, then add the listed variables to the `server` service's `environment`. Keep the existing MongoDB connection string.
 
 ```yaml
 services:
   server:
     environment:
-      # ...keep the existing entries (such as the MongoDB connection string)
+      - MONGO_URI=mongodb://database:27017/watchvault
       - SECRET_KEY=${SECRET_KEY}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_API_KEY2=${GEMINI_API_KEY2:-}
       - GEMINI_API_KEY3=${GEMINI_API_KEY3:-}
+  frontend:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
 ```
 
 ### 3. Build and start
 
-Run this from the directory containing `docker-compose.yaml`:
+Run these commands from the `WatchVault` directory:
 
 ```bash
 docker compose up --build
@@ -133,8 +139,8 @@ docker compose up --build -d
 From the repository root:
 
 ```bash
-docker build -t watchvault-frontend ./client
-docker build -t watchvault-server ./server
+docker build --build-arg VITE_API_URL=http://localhost:5000 -t watchvault-frontend ./WatchVault/client
+docker build -t watchvault-server ./WatchVault/server
 ```
 
 Individual images do not include MongoDB or connect the services, so use Compose to run the complete app.
@@ -152,6 +158,7 @@ Individual images do not include MongoDB or connect the services, so use Compose
 Start a local MongoDB instance, or run only the database from Docker Compose:
 
 ```bash
+cd WatchVault
 docker compose up -d database
 ```
 
@@ -160,7 +167,7 @@ docker compose up -d database
 
 ### 2. Configure and start the backend
 
-Create a `.env` file in the `server` directory:
+Create a `.env` file in `WatchVault/server`:
 
 ```env
 MONGO_URI=mongodb://localhost:27017/watchvault
@@ -173,7 +180,7 @@ GEMINI_API_KEY=your-gemini-api-key
 Install dependencies and start the API:
 
 ```bash
-cd server
+cd WatchVault/server
 npm ci
 npm run dev
 ```
@@ -182,15 +189,21 @@ The API runs on <http://localhost:5000>.
 
 ### 3. Start the frontend
 
-In a second terminal:
+In a second terminal, from the repository root, create `WatchVault/client/.env` with:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+Then install dependencies and start the frontend:
 
 ```bash
-cd client
+cd WatchVault/client
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints in the terminal, typically <http://localhost:5173>. The frontend uses `http://localhost:5000` as its default API URL. To use a different backend, set `VITE_API_URL` when building the frontend.
+Open the URL Vite prints in the terminal, typically <http://localhost:5173>. The shared API client defaults to `http://localhost:5000`, but AI requests require `VITE_API_URL` to be set. For a different backend, set it to that backend's URL.
 
 ## Environment variables
 
@@ -200,7 +213,7 @@ Open the URL Vite prints in the terminal, typically <http://localhost:5173>. The
 | `SECRET_KEY` | Server | Yes, for sign-in | Secret used to sign authentication tokens |
 | `GEMINI_API_KEY` | Server | No | Enables AI recommendations |
 | `GEMINI_API_KEY2`, `GEMINI_API_KEY3` | Server | No | Additional Gemini keys |
-| `VITE_API_URL` | Client | No | Backend URL; defaults to `http://localhost:5000`. Set at build time |
+| `VITE_API_URL` | Client | Required for AI recommendations | Backend URL. Set in `WatchVault/client/.env` for local development and pass it as a build argument for Docker; other API calls default to `http://localhost:5000`. |
 
 ## API overview
 
@@ -227,9 +240,10 @@ The frontend stores the access token after sign-in and attaches it to authentica
 
 ```text
 .
-├── client/               # React + TypeScript + Vite frontend
-├── server/               # Node.js + Express API
-└── docker-compose.yaml   # Frontend, API, and MongoDB services
+└── WatchVault/
+    ├── client/               # React + TypeScript + Vite frontend
+    ├── server/               # Node.js + Express API
+    └── docker-compose.yaml   # Frontend, API, and MongoDB services
 ```
 
 ## Troubleshooting
@@ -237,14 +251,15 @@ The frontend stores the access token after sign-in and attaches it to authentica
 | Problem | Likely cause and fix |
 | --- | --- |
 | Registration or login fails | `SECRET_KEY` is missing, or it was not added to the `server` service's `environment` in `docker-compose.yaml`. |
-| AI recommendations are unavailable | No Gemini key is set. Add `GEMINI_API_KEY` and restart the backend. |
+| AI recommendations are unavailable | Check that `GEMINI_API_KEY` is set for the backend and `VITE_API_URL` points to it. For Docker, rebuild after setting the frontend build argument; for local development, set it in `WatchVault/client/.env`. |
 | "Port already in use" | Another process is using 5173, 5000, or 27018. Stop it, or change the left-hand side of the port mapping in `docker-compose.yaml`. |
 | Frontend cannot reach the API | Check that the backend is running (`/health`), then verify `VITE_API_URL` and the backend CORS settings. |
 | Accounts or watchlists disappeared | The `mongo_data` volume was removed, usually by `docker compose down -v`. |
 
 ## Security and deployment notes
 
-- The home feed requests movie data directly from TMDB, so any API key in frontend code is visible to users. Use a key intended for client-side use and review TMDB's terms before deploying.
+- The home feed requests movie data directly from TMDB. The current TMDB API key is embedded in the frontend source and is visible to users; treat it as public, use a key intended for client-side use, and review TMDB's terms before deploying.
 - Gemini requests go through the backend, so Gemini keys stay on the server and are never sent to the browser.
+- Recommendations are generated from movies in the watchlist. The app does not collect separate personal movie ratings, so it infers preferences mainly from the watchlist.
 - Keep secrets such as `SECRET_KEY` and Gemini API keys out of source control, and make sure `.env` files are listed in `.gitignore`.
 - For a public deployment, configure the frontend API URL and the backend CORS settings for your deployment domains.
