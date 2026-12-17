@@ -4,20 +4,15 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../../../service/axios.js";
 import type { WatchlistMovie } from "../../utils/pendingMovie.js";
 import { useLazyImage } from "../../hooks/useLazyImage.js";
-type CardProps={
-  watchList: WatchlistMovie[],
-  setWatchList: React.Dispatch<React.SetStateAction<WatchlistMovie[]>>,
-  tryMovie: WatchlistMovie,
-  isToggled:boolean
+
+type CardProps = {
+  watchList: WatchlistMovie[];
+  setWatchList: React.Dispatch<React.SetStateAction<WatchlistMovie[]>>;
+  tryMovie: WatchlistMovie;
+  isToggled: boolean;
 };
-const removeMovies= async (movieId:number)=>{
-  try {
-    await api.delete(`/movies/delete/${movieId}`);
-  } catch (error) {
-    console.error("Error removing movie:", error);
-  }
-}
-const savePendingMovie = async (movie: CardProps["tryMovie"]) => {
+
+const savePendingMovie = (movie: WatchlistMovie) => {
   localStorage.setItem("pendingMovie", JSON.stringify(movie));
 };
 
@@ -34,6 +29,7 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
     handleLoad,
     handleError,
   } = useLazyImage(imageUrl);
+
   useEffect(() => {
     const vote = tryMovie.vote_average;
     if (vote < 1) setRatingValue("rating-0.png");
@@ -48,38 +44,48 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
     else if (vote < 10) setRatingValue("rating-45.png");
     else setRatingValue("rating-50.png");
   }, [tryMovie.vote_average]);
-  const isFavorite = watchList.some(
-    (movie: any) => movie.id === tryMovie.id
-  );
-  const LoggedIn= localStorage.getItem("loggedin") !== null;
+
+  const isFavorite = watchList.some((movie) => movie.id === tryMovie.id);
+  const loggedIn = localStorage.getItem("loggedin") !== null;
+
+  const addLocally = () =>
+    setWatchList((prev) =>
+      prev.some((movie) => movie.id === tryMovie.id) ? prev : [...prev, tryMovie]
+    );
+
   async function toggleWatchList() {
-    if(!LoggedIn){
+    if (!loggedIn) {
       savePendingMovie(tryMovie);
-      navigate("/login", { state: { isToggled: isToggled } });
+      navigate("/login", { state: { isToggled } });
+      return;
     }
-    else{
+
     if (isFavorite) {
-      setWatchList(prev =>
-        prev.filter(movie => movie.id !== tryMovie.id)
-      );
-      removeMovies(tryMovie.id);
+      setWatchList((prev) => prev.filter((movie) => movie.id !== tryMovie.id));
+      try {
+        await api.delete(`/movies/delete/${tryMovie.id}`);
+      } catch (error) {
+        console.error("Error removing movie:", error);
+        addLocally(); // the server still has it, so restore it
+        alert("Could not remove this movie. Please try again.");
+      }
     } else {
       try {
         await api.post("/movies/add", tryMovie);
-        setWatchList(prev =>
-          prev.some(movie => movie.id === tryMovie.id) ? prev : [...prev, tryMovie]
-        );
+        addLocally();
       } catch (error) {
         console.error("Error adding movie:", error);
         alert("Could not save this movie. Please try again.");
       }
     }
-  }}
+  }
+
+  const favLabel = isFavorite ? "Remove from Watchlist" : "Add to Watchlist";
+
   return (
     <div className={`card ${isToggled ? "dim-light-card" : ""} ${imgLoaded ? "is-loaded" : ""}`}>
       <div className="inner-card-container">
-
-        {/* Favorite Button Overlay */}
+        {/* Favorite button */}
         <div
           className={`fav-container ${isFavorite ? "is-favourite" : ""}`}
           onClick={toggleWatchList}
@@ -92,13 +98,13 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
           role="button"
           tabIndex={0}
           aria-pressed={isFavorite}
-          aria-label={isFavorite ? "Remove from Watchlist" : "Add to Watchlist"}
-          title={isFavorite ? "Remove from Watchlist" : "Add to Watchlist"}
+          aria-label={favLabel}
+          title={favLabel}
         >
           <i className="fa-solid fa-heart"></i>
         </div>
 
-        {/* Poster Background */}
+        {/* Poster */}
         <img
           ref={imgRef}
           className="movie-poster"
@@ -108,7 +114,7 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
           onError={handleError}
         />
 
-        {/* Content Overlay */}
+        {/* Overlay */}
         <div className="card-overlay">
           <div className="content-wrapper">
             <h3 className="movie-title" title={tryMovie.title}>
@@ -122,14 +128,12 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
                   src={`/ratings/${ratingValue}`}
                   alt="rating"
                 />
-                <span className="rating-text">{(tryMovie.vote_average).toFixed(1)}</span>
+                <span className="rating-text">{tryMovie.vote_average.toFixed(1)}</span>
               </div>
-              
-              
             </div>
             <div className="release-year-container">
-            {tryMovie.release_date && (
-                <div className="release-year">{tryMovie.release_date.split('-')[0]}</div>
+              {tryMovie.release_date && (
+                <div className="release-year">{tryMovie.release_date.split("-")[0]}</div>
               )}
             </div>
 
@@ -142,9 +146,9 @@ const Card = ({ tryMovie, watchList, setWatchList, isToggled }: CardProps) => {
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
 };
+
 export default Card;
